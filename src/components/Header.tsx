@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Globe, Menu, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { type Lang } from '@/lib/i18n';
 
 interface HeaderProps {
@@ -24,18 +25,24 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${
         scrolled
-          ? 'py-3 bg-background/95 backdrop-blur-xl shadow-md'
+          ? 'py-3 bg-background/80 backdrop-blur-2xl shadow-sm border-b border-border/50'
           : 'py-5'
       }`}
     >
       <div className="w-[min(90%,1400px)] mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
-        <a href="#" className="flex items-center gap-3 shrink-0">
+        <a href="#" className="flex items-center gap-3 shrink-0 group">
           <div className="flex flex-col leading-tight">
-            <strong className="font-serif text-xl font-bold text-primary">Mada Tours</strong>
-            <span className="font-mono text-[0.65rem] tracking-[0.15em] uppercase text-accent">Madagascar</span>
+            <strong className={`font-serif text-xl font-bold transition-colors duration-300 ${
+              scrolled ? 'text-primary' : 'text-primary-foreground'
+            }`}>
+              Mada Tours
+            </strong>
+            <span className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-accent">
+              Madagascar
+            </span>
           </div>
         </a>
 
@@ -45,7 +52,11 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
             <a
               key={item.href}
               href={item.href}
-              className="px-3.5 py-2 rounded-md text-sm font-medium text-foreground/80 hover:text-primary hover:bg-primary/5 transition-all duration-200"
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 hover:bg-primary/5 ${
+                scrolled
+                  ? 'text-foreground/70 hover:text-primary'
+                  : 'text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10'
+              }`}
             >
               {item.label}
             </a>
@@ -58,33 +69,47 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
           <div className="relative">
             <button
               onClick={() => setLangOpen(!langOpen)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-md border border-border text-sm font-medium hover:border-primary transition-colors"
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-300 border ${
+                scrolled
+                  ? 'border-border text-foreground hover:border-primary'
+                  : 'border-primary-foreground/25 text-primary-foreground hover:border-primary-foreground/60 hover:bg-primary-foreground/5'
+              }`}
             >
-              <Globe className="w-4 h-4" />
+              <Globe className="w-3.5 h-3.5" />
               {lang === 'fr' ? 'FR' : 'EN'}
             </button>
-            {langOpen && (
-              <div className="absolute top-full mt-2 right-0 bg-card rounded-xl shadow-lg border border-border overflow-hidden min-w-[140px] z-50">
-                <button
-                  onClick={() => { onLangChange('fr'); setLangOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
+            <AnimatePresence>
+              {langOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute top-full mt-2 right-0 bg-card rounded-xl shadow-lg border border-border overflow-hidden min-w-[150px] z-50"
                 >
-                  🇫🇷 Français
-                </button>
-                <button
-                  onClick={() => { onLangChange('en'); setLangOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
-                >
-                  🇬🇧 English
-                </button>
-              </div>
-            )}
+                  <button
+                    onClick={() => { onLangChange('fr'); setLangOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
+                  >
+                    🇫🇷 Français
+                  </button>
+                  <button
+                    onClick={() => { onLangChange('en'); setLangOpen(false); }}
+                    className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
+                  >
+                    🇬🇧 English
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Mobile toggle */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden p-2 rounded-md hover:bg-muted transition-colors"
+            className={`md:hidden p-2 rounded-lg transition-colors ${
+              scrolled ? 'hover:bg-muted' : 'hover:bg-primary-foreground/10 text-primary-foreground'
+            }`}
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -92,20 +117,29 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
       </div>
 
       {/* Mobile Nav */}
-      {menuOpen && (
-        <div className="md:hidden bg-card border-t border-border mt-2 py-4 px-6 shadow-lg">
-          {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setMenuOpen(false)}
-              className="block py-3 text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="md:hidden bg-card/95 backdrop-blur-2xl border-t border-border overflow-hidden"
+          >
+            <div className="py-4 px-6">
+              {navItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className="block py-3 text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };
