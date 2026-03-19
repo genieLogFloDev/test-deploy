@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Globe, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { type Lang } from '@/lib/i18n';
 
 interface HeaderProps {
@@ -20,8 +21,8 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
   }, []);
 
   const navItems = lang === 'fr'
-    ? [{ label: 'Accueil', href: '#' }, { label: 'Services', href: '#services' }, { label: 'Circuits', href: '#circuits' }, { label: 'Contact', href: '#contact' }]
-    : [{ label: 'Home', href: '#' }, { label: 'Services', href: '#services' }, { label: 'Circuits', href: '#circuits' }, { label: 'Contact', href: '#contact' }];
+    ? [{ label: 'Accueil', href: '/' }, { label: 'Services', href: '#services' }, { label: 'Circuits', href: '#circuits' }, { label: 'Galerie', href: '/gallery' }, { label: 'Blog', href: '/blog' }, { label: 'Carte', href: '/map' }, { label: 'Recherche', href: '/search' }, { label: 'Compte', href: '/account' }, { label: 'Contact', href: '#contact' }]
+    : [{ label: 'Home', href: '/' }, { label: 'Services', href: '#services' }, { label: 'Circuits', href: '#circuits' }, { label: 'Gallery', href: '/gallery' }, { label: 'Blog', href: '/blog' }, { label: 'Map', href: '/map' }, { label: 'Search', href: '/search' }, { label: 'Account', href: '/account' }, { label: 'Contact', href: '#contact' }];
 
   return (
     <header
@@ -49,17 +50,31 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-1">
           {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 hover:bg-primary/5 ${
-                scrolled
-                  ? 'text-foreground/70 hover:text-primary'
-                  : 'text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10'
-              }`}
-            >
-              {item.label}
-            </a>
+            item.href.startsWith('/') ? (
+              <Link
+                key={item.href}
+                to={item.href}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 hover:bg-primary/5 ${
+                  scrolled
+                    ? 'text-foreground/70 hover:text-primary'
+                    : 'text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 hover:bg-primary/5 ${
+                  scrolled
+                    ? 'text-foreground/70 hover:text-primary'
+                    : 'text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10'
+                }`}
+              >
+                {item.label}
+              </a>
+            )
           ))}
         </nav>
 
@@ -127,14 +142,25 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
           >
             <div className="py-4 px-6">
               {navItems.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="block py-3 text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
-                >
-                  {item.label}
-                </a>
+                item.href.startsWith('/') ? (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block py-3 text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="block py-3 text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
+                  >
+                    {item.label}
+                  </a>
+                )
               ))}
             </div>
           </motion.div>
