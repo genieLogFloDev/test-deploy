@@ -9,6 +9,8 @@ import Gallery from "./pages/Gallery.tsx";
 import Blog from "./pages/Blog.tsx";
 import Search from "./pages/Search.tsx";
 import Map from "./pages/Map.tsx";
+import AdminDashboard from "./pages/AdminDashboard.tsx";
+import ClientDashboard from "./pages/ClientDashboard.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -26,6 +28,8 @@ const App = () => (
           <Route path="/blog" element={<Blog />} />
           <Route path="/search" element={<Search />} />
           <Route path="/map" element={<Map />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/dashboard" element={<ClientDashboard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
