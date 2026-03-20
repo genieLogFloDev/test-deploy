@@ -3,15 +3,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, Users, Calendar, DollarSign } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-const statCards = [
+const statCards: Array<{ key: keyof typeof defaultStats; label: string; icon: any; trend: string; suffix?: string; accent?: boolean; success?: boolean }> = [
   { key: 'totalBookings', label: 'Total Réservations', icon: Calendar, trend: '+2 par rapport au mois dernier' },
   { key: 'totalRevenue', label: 'Revenu Total', icon: DollarSign, trend: '+15% par rapport au mois dernier', suffix: '€' },
   { key: 'pendingBookings', label: 'En Attente', icon: Users, trend: 'Réservations à confirmer', accent: true },
   { key: 'confirmedBookings', label: 'Confirmées', icon: TrendingUp, trend: 'Réservations validées', success: true },
-] as const;
+];
+
+const defaultStats = { totalBookings: 0, totalRevenue: 0, pendingBookings: 0, confirmedBookings: 0 };
 
 export default function StatsOverview() {
-  const [stats, setStats] = useState({ totalBookings: 0, totalRevenue: 0, pendingBookings: 0, confirmedBookings: 0 });
+  const [stats, setStats] = useState(defaultStats);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
