@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
 
 interface CircuitFormProps {
   circuit: any;
@@ -44,30 +43,12 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
     setLoading(true);
 
     try {
-      if (circuit) {
-        await supabase
-          .from('circuits')
-          .update({
-            name: formData.name,
-            description: formData.description,
-            price: parseFloat(formData.price),
-            duration_days: parseInt(formData.duration_days),
-            max_participants: formData.max_participants ? parseInt(formData.max_participants) : null,
-            featured_image: formData.featured_image,
-          })
-          .eq('id', circuit.id);
-      } else {
-        await supabase.from('circuits').insert([
-          {
-            name: formData.name,
-            description: formData.description,
-            price: parseFloat(formData.price),
-            duration_days: parseInt(formData.duration_days),
-            max_participants: formData.max_participants ? parseInt(formData.max_participants) : null,
-            featured_image: formData.featured_image,
-          },
-        ]);
-      }
+      // Mode démo - simulation de sauvegarde
+      console.log('Saving circuit:', formData);
+      
+      // Simuler une opération asynchrone
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
       onSave();
     } catch (error) {
       console.error('Error saving circuit:', error);
@@ -79,7 +60,7 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <Label className="text-slate-200">Circuit Name</Label>
+        <Label className="text-slate-200">Nom du Circuit</Label>
         <Input
           name="name"
           value={formData.name}
@@ -102,7 +83,7 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label className="text-slate-200">Price ($)</Label>
+          <Label className="text-slate-200">Prix (€)</Label>
           <Input
             name="price"
             type="number"
@@ -114,7 +95,7 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
           />
         </div>
         <div>
-          <Label className="text-slate-200">Duration (days)</Label>
+          <Label className="text-slate-200">Durée (jours)</Label>
           <Input
             name="duration_days"
             type="number"
@@ -127,7 +108,7 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
       </div>
 
       <div>
-        <Label className="text-slate-200">Max Participants</Label>
+        <Label className="text-slate-200">Participants Maximum</Label>
         <Input
           name="max_participants"
           type="number"
@@ -138,7 +119,7 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
       </div>
 
       <div>
-        <Label className="text-slate-200">Featured Image URL</Label>
+        <Label className="text-slate-200">URL Image Principale</Label>
         <Input
           name="featured_image"
           value={formData.featured_image}
@@ -149,8 +130,12 @@ export default function CircuitForm({ circuit, onSave }: CircuitFormProps) {
       </div>
 
       <Button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700">
-        {loading ? 'Saving...' : circuit ? 'Update Circuit' : 'Create Circuit'}
+        {loading ? 'Sauvegarde...' : circuit ? 'Mettre à jour le circuit' : 'Créer le circuit'}
       </Button>
+      
+      <div className="text-center text-slate-400 text-sm">
+        Mode démo - Les données ne sont pas sauvegardées
+      </div>
     </form>
   );
 }

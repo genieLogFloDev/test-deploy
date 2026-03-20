@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import BookingDetails from './BookingDetails';
@@ -20,156 +19,162 @@ interface Booking {
   user_profiles?: { full_name: string; email: string };
 }
 
+// Données de démonstration
+const mockBookings: Booking[] = [
+  {
+    id: '1',
+    user_id: 'user1',
+    circuit_id: 'circuit1',
+    start_date: '2024-04-15',
+    num_participants: 2,
+    total_price: 500,
+    status: 'confirmed',
+    created_at: '2024-03-15',
+    circuits: { name: 'Andasibe Discovery' },
+    user_profiles: { full_name: 'Jean Dupont', email: 'jean@email.com' }
+  },
+  {
+    id: '2',
+    user_id: 'user2',
+    circuit_id: 'circuit2',
+    start_date: '2024-05-20',
+    num_participants: 4,
+    total_price: 1200,
+    status: 'pending',
+    created_at: '2024-03-18',
+    circuits: { name: 'Allée des Baobabs' },
+    user_profiles: { full_name: 'Marie Martin', email: 'marie@email.com' }
+  },
+  {
+    id: '3',
+    user_id: 'user3',
+    circuit_id: 'circuit3',
+    start_date: '2024-06-10',
+    num_participants: 1,
+    total_price: 750,
+    status: 'cancelled',
+    created_at: '2024-03-10',
+    circuits: { name: 'Paradis Nosy Be' },
+    user_profiles: { full_name: 'Pierre Bernard', email: 'pierre@email.com' }
+  }
+];
+
 export default function BookingManagement() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [bookings, setBookings] = useState<Booking[]>(mockBookings);
+  const [loading, setLoading] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
 
-  useEffect(() => {
-    fetchBookings();
-    const subscription = supabase
-      .channel('bookings')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
-        fetchBookings();
-      })
-      .subscribe();
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const fetchBookings = async () => {
-    try {
-      let query = supabase
-        .from('bookings')
-        .select('*, circuits(name), user_profiles(full_name, email)')
-        .order('created_at', { ascending: false });
-
-      if (filterStatus !== 'all') {
-        query = query.eq('status', filterStatus);
-      }
-
-      const { data } = await query;
-      setBookings(data || []);
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-    } finally {
+  const fetchBookings = () => {
+    setLoading(true);
+    // Simulation de chargement
+    setTimeout(() => {
+      setBookings(mockBookings);
       setLoading(false);
-    }
+    }, 500);
   };
 
-  const handleStatusChange = async (bookingId: string, newStatus: string) => {
-    try {
-      await supabase
-        .from('bookings')
-        .update({ status: newStatus, updated_at: new Date().toISOString() })
-        .eq('id', bookingId);
-      fetchBookings();
-    } catch (error) {
-      console.error('Error updating booking status:', error);
-    }
-  };
+  const filteredBookings = bookings.filter(booking => 
+    filterStatus === 'all' || booking.status === filterStatus
+  );
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'confirmed':
-        return 'bg-green-500/20 text-green-400';
-      case 'pending':
-        return 'bg-yellow-500/20 text-yellow-400';
-      case 'cancelled':
-        return 'bg-red-500/20 text-red-400';
-      default:
-        return 'bg-slate-500/20 text-slate-400';
+      case 'confirmed': return 'bg-green-500';
+      case 'pending': return 'bg-yellow-500';
+      case 'cancelled': return 'bg-red-500';
+      default: return 'bg-gray-500';
     }
   };
 
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'confirmed': return 'Confirmé';
+      case 'pending': return 'En attente';
+      case 'cancelled': return 'Annulé';
+      default: return status;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-white">Chargement...</div>
+      </div>
+    );
+  }
+
   return (
-    <Card className="bg-slate-800 border-slate-700">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-white">Bookings</CardTitle>
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-white">Gestion des Réservations</h2>
+        <div className="flex gap-4">
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40 bg-slate-700 border-slate-600 text-white">
+            <SelectTrigger className="w-48 bg-slate-800 border-slate-700">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="bg-slate-700 border-slate-600">
-              <SelectItem value="all">All Bookings</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="cancelled">Cancelled</SelectItem>
+            <SelectContent>
+              <SelectItem value="all">Tous les statuts</SelectItem>
+              <SelectItem value="confirmed">Confirmés</SelectItem>
+              <SelectItem value="pending">En attente</SelectItem>
+              <SelectItem value="cancelled">Annulés</SelectItem>
             </SelectContent>
           </Select>
+          <Button onClick={fetchBookings}>Actualiser</Button>
         </div>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <p className="text-slate-400">Loading...</p>
-        ) : bookings.length === 0 ? (
-          <p className="text-slate-400">No bookings found</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-slate-700">
-                <tr>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Client</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Circuit</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Date</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Participants</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Price</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Status</th>
-                  <th className="text-left py-3 px-4 text-slate-300 font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-700">
-                {bookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-slate-700/50 transition">
-                    <td className="py-3 px-4 text-slate-200">{booking.user_profiles?.full_name}</td>
-                    <td className="py-3 px-4 text-slate-200">{booking.circuits?.name}</td>
-                    <td className="py-3 px-4 text-slate-200">{new Date(booking.start_date).toLocaleDateString()}</td>
-                    <td className="py-3 px-4 text-slate-200">{booking.num_participants}</td>
-                    <td className="py-3 px-4 text-slate-200">${booking.total_price}</td>
-                    <td className="py-3 px-4">
-                      <Badge className={getStatusColor(booking.status)}>{booking.status}</Badge>
-                    </td>
-                    <td className="py-3 px-4 space-x-2 flex items-center">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
-                            onClick={() => setSelectedBooking(booking)}
-                          >
-                            View
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="bg-slate-800 border-slate-700">
-                          <DialogHeader>
-                            <DialogTitle className="text-white">Booking Details</DialogTitle>
-                          </DialogHeader>
-                          {selectedBooking && <BookingDetails booking={selectedBooking} onUpdate={fetchBookings} />}
-                        </DialogContent>
-                      </Dialog>
-                      <Select value={booking.status} onValueChange={(status) => handleStatusChange(booking.id, status)}>
-                        <SelectTrigger className="w-24 bg-slate-700 border-slate-600 text-white text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="bg-slate-700 border-slate-600">
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="confirmed">Confirmed</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="grid gap-4">
+        {filteredBookings.map((booking) => (
+          <Card key={booking.id} className="bg-slate-800 border-slate-700">
+            <CardContent className="p-6">
+              <div className="flex justify-between items-start">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-semibold text-white">
+                      {booking.circuits?.name}
+                    </h3>
+                    <Badge className={getStatusColor(booking.status)}>
+                      {getStatusText(booking.status)}
+                    </Badge>
+                  </div>
+                  <div className="text-slate-300 space-y-1">
+                    <p>Client: {booking.user_profiles?.full_name}</p>
+                    <p>Email: {booking.user_profiles?.email}</p>
+                    <p>Date: {new Date(booking.start_date).toLocaleDateString('fr-FR')}</p>
+                    <p>Participants: {booking.num_participants}</p>
+                    <p>Prix: {booking.total_price}€</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => setSelectedBooking(booking)}
+                      >
+                        Détails
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="bg-slate-800 border-slate-700">
+                      <DialogHeader>
+                        <DialogTitle className="text-white">Détails de la réservation</DialogTitle>
+                      </DialogHeader>
+                      {selectedBooking && (
+                        <BookingDetails 
+                          booking={selectedBooking} 
+                          onUpdate={() => fetchBookings()} 
+                        />
+                      )}
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
   );
 }

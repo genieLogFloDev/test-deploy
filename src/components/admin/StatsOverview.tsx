@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { supabase } from '@/integrations/supabase/client';
 import { TrendingUp, Users, Calendar, DollarSign } from 'lucide-react';
 
 export default function StatsOverview() {
@@ -18,23 +17,18 @@ export default function StatsOverview() {
 
   const fetchStats = async () => {
     try {
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select('status, total_price');
+      // Mode démo - données simulées
+      const mockStats = {
+        totalBookings: 12,
+        totalRevenue: 8500,
+        pendingBookings: 3,
+        confirmedBookings: 8,
+      };
 
-      if (bookings) {
-        const totalBookings = bookings.length;
-        const totalRevenue = bookings.reduce((sum, b) => sum + (b.total_price || 0), 0);
-        const pendingBookings = bookings.filter(b => b.status === 'pending').length;
-        const confirmedBookings = bookings.filter(b => b.status === 'confirmed').length;
-
-        setStats({
-          totalBookings,
-          totalRevenue,
-          pendingBookings,
-          confirmedBookings,
-        });
-      }
+      // Simuler un chargement
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      setStats(mockStats);
     } catch (error) {
       console.error('Error fetching stats:', error);
     } finally {
@@ -42,53 +36,84 @@ export default function StatsOverview() {
     }
   };
 
-  const statCards = [
-    {
-      title: 'Total Bookings',
-      value: stats.totalBookings,
-      icon: Calendar,
-      color: 'from-blue-500 to-blue-600',
-    },
-    {
-      title: 'Total Revenue',
-      value: `$${stats.totalRevenue.toLocaleString()}`,
-      icon: DollarSign,
-      color: 'from-green-500 to-green-600',
-    },
-    {
-      title: 'Pending',
-      value: stats.pendingBookings,
-      icon: TrendingUp,
-      color: 'from-yellow-500 to-yellow-600',
-    },
-    {
-      title: 'Confirmed',
-      value: stats.confirmedBookings,
-      icon: Users,
-      color: 'from-purple-500 to-purple-600',
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {statCards.map((stat, index) => {
-        const Icon = stat.icon;
-        return (
-          <Card key={index} className="bg-slate-800 border-slate-700 overflow-hidden">
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i} className="bg-slate-800 border-slate-700">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-slate-400 text-sm font-medium mb-2">{stat.title}</p>
-                  <p className="text-3xl font-bold text-white">{stat.value}</p>
-                </div>
-                <div className={`bg-gradient-to-br ${stat.color} p-3 rounded-lg`}>
-                  <Icon className="text-white" size={24} />
-                </div>
+              <div className="animate-pulse">
+                <div className="h-4 bg-slate-600 rounded mb-2"></div>
+                <div className="h-8 bg-slate-600 rounded"></div>
               </div>
             </CardContent>
           </Card>
-        );
-      })}
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <Card className="bg-slate-800 border-slate-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-slate-200">
+            Total Réservations
+          </CardTitle>
+          <Calendar className="h-4 w-4 text-slate-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-white">{stats.totalBookings}</div>
+          <p className="text-xs text-slate-400">
+            +2 par rapport au mois dernier
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-slate-800 border-slate-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-slate-200">
+            Revenu Total
+          </CardTitle>
+          <DollarSign className="h-4 w-4 text-slate-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-white">{stats.totalRevenue}€</div>
+          <p className="text-xs text-slate-400">
+            +15% par rapport au mois dernier
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-slate-800 border-slate-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-slate-200">
+            En Attente
+          </CardTitle>
+          <Users className="h-4 w-4 text-slate-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-yellow-400">{stats.pendingBookings}</div>
+          <p className="text-xs text-slate-400">
+            Réservations à confirmer
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-slate-800 border-slate-700">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium text-slate-200">
+            Confirmées
+          </CardTitle>
+          <TrendingUp className="h-4 w-4 text-slate-400" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold text-green-400">{stats.confirmedBookings}</div>
+          <p className="text-xs text-slate-400">
+            Réservations validées
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }
