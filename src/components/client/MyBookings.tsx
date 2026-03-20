@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import BookingViewDetails from './BookingViewDetails';
+import { Eye, Calendar, Users as UsersIcon, Package } from 'lucide-react';
 
 interface Booking {
   id: string;
@@ -17,154 +17,77 @@ interface Booking {
   circuits?: { name: string };
 }
 
+const mockBookings: Booking[] = [
+  { id: '1', circuit_id: '1', start_date: '2024-04-15', num_participants: 2, total_price: 500, status: 'confirmed', created_at: '2024-03-15', circuits: { name: 'Andasibe Discovery' } },
+  { id: '2', circuit_id: '2', start_date: '2024-05-20', num_participants: 4, total_price: 1600, status: 'pending', created_at: '2024-03-18', circuits: { name: 'Allée des Baobabs' } },
+];
+
+const statusConfig: Record<string, { cls: string; label: string }> = {
+  confirmed: { cls: 'bg-jungle/10 text-jungle border-jungle/20', label: 'Confirmé' },
+  pending: { cls: 'bg-amber/10 text-amber border-amber/20', label: 'En attente' },
+  cancelled: { cls: 'bg-destructive/10 text-destructive border-destructive/20', label: 'Annulé' },
+};
+
 export default function MyBookings() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [bookings] = useState<Booking[]>(mockBookings);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [user, setUser] = useState<any>(null);
-
-  useEffect(() => {
-    fetchUser();
-  }, []);
-
-  const fetchUser = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
-      if (user) {
-        fetchBookings(user.id);
-      }
-    } catch (error) {
-      console.error('Error fetching user:', error);
-    }
-  };
-
-  const fetchBookings = async (userId: string) => {
-    try {
-      const { data } = await supabase
-        .from('bookings')
-        .select('*, circuits(name)')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-      setBookings(data || []);
-    } catch (error) {
-      console.error('Error fetching bookings:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCancel = async (bookingId: string) => {
-    if (!confirm('Are you sure you want to cancel this booking?')) return;
-    try {
-      await supabase
-        .from('bookings')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-        .eq('id', bookingId);
-      if (user) {
-        fetchBookings(user.id);
-      }
-    } catch (error) {
-      console.error('Error cancelling booking:', error);
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'confirmed':
-        return 'bg-green-500/20 text-green-400';
-      case 'pending':
-        return 'bg-yellow-500/20 text-yellow-400';
-      case 'cancelled':
-        return 'bg-red-500/20 text-red-400';
-      default:
-        return 'bg-slate-500/20 text-slate-400';
-    }
-  };
-
-  if (loading) {
-    return (
-      <Card className="bg-slate-800 border-slate-700">
-        <CardContent className="p-6">
-          <p className="text-slate-400">Loading your bookings...</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <div className="space-y-4">
       {bookings.length === 0 ? (
-        <Card className="bg-slate-800 border-slate-700">
-          <CardContent className="p-6 text-center">
-            <p className="text-slate-400 mb-4">You haven't made any bookings yet.</p>
-            <Button className="bg-blue-600 hover:bg-blue-700">Browse Circuits</Button>
+        <Card className="bg-white border-border">
+          <CardContent className="p-8 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-forest/6 flex items-center justify-center mx-auto mb-4">
+              <Package className="w-7 h-7 text-forest/30" />
+            </div>
+            <p className="text-gray mb-4">Vous n'avez pas encore de réservation.</p>
+            <Button className="bg-forest hover:bg-forest-mid text-cream">Découvrir les circuits</Button>
           </CardContent>
         </Card>
       ) : (
-        bookings.map((booking) => (
-          <Card key={booking.id} className="bg-slate-800 border-slate-700">
-            <CardContent className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
-                <div>
-                  <p className="text-slate-400 text-sm">Circuit</p>
-                  <p className="font-bold text-white">{booking.circuits?.name}</p>
+        bookings.map(booking => {
+          const sc = statusConfig[booking.status] || { cls: 'bg-muted text-gray', label: booking.status };
+          return (
+            <Card key={booking.id} className="bg-white border-border hover:shadow-md transition-shadow duration-300">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <div className="flex items-center gap-6">
+                    <div>
+                      <p className="text-xs text-gray font-mono uppercase tracking-wider">Circuit</p>
+                      <p className="font-serif font-bold text-forest italic">{booking.circuits?.name}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray font-mono uppercase tracking-wider flex items-center gap-1"><Calendar className="w-3 h-3" /> Date</p>
+                      <p className="font-medium text-foreground">{new Date(booking.start_date).toLocaleDateString('fr-FR')}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray font-mono uppercase tracking-wider flex items-center gap-1"><UsersIcon className="w-3 h-3" /> Pers.</p>
+                      <p className="font-medium text-foreground">{booking.num_participants}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray font-mono uppercase tracking-wider">Prix</p>
+                      <p className="font-serif font-bold text-forest text-lg">{booking.total_price}€</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline" className={sc.cls}>{sc.label}</Badge>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="sm" className="border-forest/20 text-forest hover:bg-forest hover:text-cream" onClick={() => setSelectedBooking(booking)}>
+                          <Eye className="w-4 h-4 mr-1" /> Détails
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-ivory border-border">
+                        <DialogHeader><DialogTitle className="text-forest font-serif italic">Détails de la réservation</DialogTitle></DialogHeader>
+                        {selectedBooking && <BookingViewDetails booking={selectedBooking} onCancel={() => {}} />}
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-slate-400 text-sm">Start Date</p>
-                  <p className="font-bold text-white">{new Date(booking.start_date).toLocaleDateString()}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-sm">Participants</p>
-                  <p className="font-bold text-white">{booking.num_participants}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 text-sm">Total Price</p>
-                  <p className="font-bold text-white">${booking.total_price}</p>
-                </div>
-                <div className="flex items-center justify-between">
-                  <Badge className={getStatusColor(booking.status)}>{booking.status}</Badge>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
-                        onClick={() => setSelectedBooking(booking)}
-                      >
-                        View
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="bg-slate-800 border-slate-700">
-                      <DialogHeader>
-                        <DialogTitle className="text-white">Booking Details</DialogTitle>
-                      </DialogHeader>
-                      {selectedBooking && (
-                        <BookingViewDetails
-                          booking={selectedBooking}
-                          onCancel={() => {
-                            handleCancel(selectedBooking.id);
-                            setSelectedBooking(null);
-                          }}
-                        />
-                      )}
-                    </DialogContent>
-                  </Dialog>
-                  {booking.status === 'pending' && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="bg-red-600/20 border-red-500 text-red-400 hover:bg-red-600/30"
-                      onClick={() => handleCancel(booking.id)}
-                    >
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))
+              </CardContent>
+            </Card>
+          );
+        })
       )}
     </div>
   );
