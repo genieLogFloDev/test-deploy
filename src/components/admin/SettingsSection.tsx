@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Globe, Bell, Shield, Palette, Save, Check } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
 
 export default function SettingsSection() {
   const [saved, setSaved] = useState(false);
@@ -50,7 +51,11 @@ export default function SettingsSection() {
               </div>
               <div>
                 <Label className="text-forest font-mono text-xs uppercase tracking-wider">Téléphone</Label>
-                <Input value={settings.phone} onChange={e => setSettings({ ...settings, phone: e.target.value })} className="mt-1.5 bg-white border-border" />
+                <PhoneInput
+                  value={settings.phone}
+                  onChange={(value) => setSettings({ ...settings, phone: value })}
+                  placeholder="Numéro de téléphone"
+                />
               </div>
               <div>
                 <Label className="text-forest font-mono text-xs uppercase tracking-wider">Adresse</Label>

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { User, Mail, Phone, MapPin, Calendar, Shield, CheckCircle, Camera } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
 
 interface ClientProfileProps {
   user: any;
@@ -82,12 +83,20 @@ export default function ClientProfile({ user }: ClientProfileProps) {
                     <item.icon className="w-3 h-3" /> {item.label}
                   </Label>
                   {editing ? (
-                    <Input
-                      type={item.type || 'text'}
-                      value={item.value}
-                      onChange={(e) => setProfile({ ...profile, [item.field]: e.target.value })}
-                      className="bg-background border-border h-10 rounded-lg"
-                    />
+                    item.field === 'phone' ? (
+                      <PhoneInput
+                        value={item.value}
+                        onChange={(value) => setProfile({ ...profile, [item.field]: value })}
+                        placeholder="Numéro de téléphone"
+                      />
+                    ) : (
+                      <Input
+                        type={item.type || 'text'}
+                        value={item.value}
+                        onChange={(e) => setProfile({ ...profile, [item.field]: e.target.value })}
+                        className="bg-background border-border h-10 rounded-lg"
+                      />
+                    )
                   ) : (
                     <p className="text-sm font-medium text-foreground py-2">{item.value}</p>
                   )}

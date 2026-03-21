@@ -10,6 +10,7 @@ import {
   Plus, Trash2, CheckCircle, MapPin, Clock, Users, Star,
   ChevronRight, ChevronLeft, CreditCard, Shield, Calendar
 } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
 
 interface Participant { name: string; email: string; phone: string; }
 
@@ -280,7 +281,11 @@ export default function BookCircuit() {
                       </div>
                       <div>
                         <Label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Téléphone</Label>
-                        <Input value={p.phone} onChange={e => handleParticipantChange(i, 'phone', e.target.value)} placeholder="+261 34 00 000 00" className="bg-background border-border h-10 rounded-lg mt-1" />
+                        <PhoneInput
+                          value={p.phone}
+                          onChange={(value) => handleParticipantChange(i, 'phone', value)}
+                          placeholder="+261 34 00 000 00"
+                        />
                       </div>
                     </div>
                   </motion.div>

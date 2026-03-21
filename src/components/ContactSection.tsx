@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Mail, Phone, MapPin, Send, ArrowUpRight } from 'lucide-react';
 import { type Lang, texts } from '@/lib/i18n';
 import { toast } from 'sonner';
+import PhoneInput from '@/components/PhoneInput';
 
 interface ContactSectionProps {
   lang: Lang;
@@ -11,6 +12,7 @@ interface ContactSectionProps {
 const ContactSection = ({ lang }: ContactSectionProps) => {
   const t = texts[lang];
   const [sending, setSending] = useState(false);
+  const [phoneValue, setPhoneValue] = useState('');
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -19,6 +21,7 @@ const ContactSection = ({ lang }: ContactSectionProps) => {
       setSending(false);
       toast.success(lang === 'fr' ? 'Message envoyé avec succès !' : 'Message sent successfully!');
       (e.target as HTMLFormElement).reset();
+      setPhoneValue('');
     }, 1000);
   };
 
@@ -127,7 +130,11 @@ const ContactSection = ({ lang }: ContactSectionProps) => {
                 </div>
                 <div>
                   <label className="block text-[0.7rem] font-semibold tracking-[0.1em] uppercase text-primary mb-2.5">{t.phone}</label>
-                  <input type="tel" className={inputClass} />
+                  <PhoneInput
+                    value={phoneValue}
+                    onChange={setPhoneValue}
+                    placeholder={t.phone_placeholder || 'Numéro de téléphone'}
+                  />
                 </div>
               </div>
               <div>

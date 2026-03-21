@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { type Lang, texts } from '@/lib/i18n';
+import PhoneInput from '@/components/PhoneInput';
 
 const bookingSchema = z.object({
   circuit: z.string().min(1, 'Veuillez sélectionner un circuit'),
@@ -189,7 +190,13 @@ const BookingSection = ({ lang }: BookingSectionProps) => {
                   <FormField control={form.control} name="phone" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">{t.phone}</FormLabel>
-                      <FormControl><Input placeholder="+261 34 12 345 67" className="h-11 rounded-xl border-border" {...field} /></FormControl>
+                      <FormControl>
+                        <PhoneInput
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                          placeholder={t.phone_placeholder || 'Numéro de téléphone'}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

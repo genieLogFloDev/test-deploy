@@ -9,6 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type Lang, texts } from '@/lib/i18n';
+import PhoneInput from '@/components/PhoneInput';
 
 const loginSchema = z.object({
   email: z.string().email('Adresse email invalide'),
@@ -21,6 +22,7 @@ const registerSchema = z.object({
   email: z.string().email('Adresse email invalide'),
   password: z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères'),
   confirmPassword: z.string().min(6, 'Veuillez confirmer votre mot de passe'),
+  phone: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Les mots de passe ne correspondent pas",
   path: ["confirmPassword"],
@@ -46,19 +48,71 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
 
   const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
+    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '', phone: '' },
   });
 
   const onLogin = async (data: LoginFormData) => {
     setIsLoading(true);
-    console.log('Login data:', data);
-    setTimeout(() => { setIsLoading(false); alert('Connexion réussie !'); }, 2000);
+    try {
+      const response = await fetch('http://localhost:3001/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem('token', result.token);
+        localStorage.setItem('user', JSON.stringify(result.user));
+        alert('Connexion réussie !');
+        // Redirect or update UI as needed
+      } else {
+        alert(result.error || 'Erreur de connexion');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      alert('Erreur de connexion');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const onRegister = async (data: RegisterFormData) => {
     setIsLoading(true);
-    console.log('Register data:', data);
-    setTimeout(() => { setIsLoading(false); alert('Inscription réussie !'); }, 2000);
+    try {
+      const response = await fetch('http://localhost:3001/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          first_name: data.firstName,
+          last_name: data.lastName,
+          phone: data.phone || null,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem('token', result.token);
+        localStorage.setItem('user', JSON.stringify(result.user));
+        alert('Inscription réussie !');
+        // Redirect or update UI as needed
+      } else {
+        alert(result.error || 'Erreur d\'inscription');
+      }
+    } catch (error) {
+      console.error('Register error:', error);
+      alert('Erreur d\'inscription');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const benefits = [
@@ -280,6 +334,14 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                     )} />
                     <FormField control={registerForm.control} name="confirmPassword" render={({ field }) => (
                       <InputField icon={Lock} label="Confirmer" placeholder={t.confirm_password_placeholder} showToggle isVisible={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} {...field} />
+                    )} />
+                    <FormField control={registerForm.control} name="phone" render={({ field }) => (
+                      <PhoneInput
+                        value={field.value || ''}
+                        onChange={field.onChange}
+                        label={t.phone || 'Téléphone'}
+                        placeholder={t.phone_placeholder || 'Numéro de téléphone'}
+                      />
                     )} />
 
                     {/* Password strength indicator */}
