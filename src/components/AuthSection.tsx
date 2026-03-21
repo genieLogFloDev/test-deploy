@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -62,34 +62,51 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
   };
 
   const benefits = [
-    { icon: Compass, title: 'Circuits Exclusifs', desc: 'Accédez à des itinéraires sur mesure créés par nos experts locaux' },
-    { icon: Shield, title: 'Voyage Sécurisé', desc: 'Assurance complète et assistance 24h/24 pendant votre séjour' },
-    { icon: Gift, title: 'Programme Fidélité', desc: 'Cumulez des points et bénéficiez de réductions sur vos prochains voyages' },
+    { icon: Compass, title: t.exclusive_offers || 'Circuits Exclusifs', desc: 'Accédez à des itinéraires sur mesure créés par nos experts locaux' },
+    { icon: Shield, title: t.secure_login || 'Voyage Sécurisé', desc: 'Assurance complète et assistance 24h/24 pendant votre séjour' },
+    { icon: Gift, title: t.personalized_recommendations || 'Programme Fidélité', desc: 'Cumulez des points et bénéficiez de réductions sur vos prochains voyages' },
   ];
 
-  const InputField = ({ icon: Icon, label, type = 'text', placeholder, showToggle, isVisible, onToggle, ...fieldProps }: any) => (
-    <FormItem>
-      <FormLabel className="flex items-center gap-2 text-[10px] font-mono tracking-[0.15em] uppercase text-muted-foreground">
-        <Icon className="w-3 h-3" /> {label}
-      </FormLabel>
-      <FormControl>
-        <div className="relative">
-          <Input
-            type={showToggle ? (isVisible ? 'text' : 'password') : type}
-            placeholder={placeholder}
-            className="h-12 rounded-xl border-border bg-background/50 focus:border-primary/30 focus:ring-primary/10 pr-12"
-            {...fieldProps}
-          />
-          {showToggle && (
-            <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" onClick={onToggle}>
-              {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </Button>
-          )}
-        </div>
-      </FormControl>
-      <FormMessage />
-    </FormItem>
-  );
+  const InputField = ({ icon: Icon, label, type = 'text', placeholder, showToggle, isVisible, onToggle, ...fieldProps }: any) => {
+    const inputRef = useRef<HTMLInputElement>(null);
+    
+    return (
+      <FormItem>
+        <FormLabel className="flex items-center gap-2 text-[10px] font-mono tracking-[0.15em] uppercase text-muted-foreground">
+          <Icon className="w-3 h-3" /> {label}
+        </FormLabel>
+        <FormControl>
+          <div className="relative">
+            <Input
+              ref={inputRef}
+              type={showToggle ? (isVisible ? 'text' : 'password') : type}
+              placeholder={placeholder}
+              className="h-12 rounded-xl border-border bg-background focus:border-primary/30 focus:ring-primary/10 pr-12"
+              {...fieldProps}
+            />
+            {showToggle && (
+              <Button 
+                type="button" 
+                variant="ghost" 
+                size="sm" 
+                className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" 
+                onClick={() => {
+                  onToggle();
+                  // Remettre le focus sur l'input après le clic
+                  setTimeout(() => {
+                    inputRef.current?.focus();
+                  }, 0);
+                }}
+              >
+                {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+            )}
+          </div>
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    );
+  };
 
   return (
     <section className="min-h-screen relative overflow-hidden bg-background">
@@ -104,7 +121,7 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
               <span className="inline-flex items-center gap-2 font-mono text-[0.65rem] tracking-[0.2em] uppercase text-primary-foreground/60 mb-6">
                 <span className="w-8 h-px bg-primary-foreground/30" />
-                Madagascar
+                Madagascar Travel Agency
                 <span className="w-8 h-px bg-primary-foreground/30" />
               </span>
               <h1 className="font-serif text-[clamp(2.5rem,5vw,4rem)] italic leading-[1.1] mb-6">
@@ -167,15 +184,19 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
             className="w-full max-w-[440px]"
           >
             {/* Logo */}
-            <div className="mb-10">
-              <a href="/" className="font-serif text-2xl font-bold text-primary italic tracking-tight">
-                Mada<span className="text-accent">Travel</span>
+            <div className="mb-10 flex flex-col items-center">
+              <a href="/" className="flex items-center gap-3">
+                <img 
+                  src="/src/assets/Madagasacar_Travel_Agency2.png" 
+                  alt="Madagascar Travel Agency" 
+                  className="h-48 w-auto object-contain"
+                />
               </a>
-              <h2 className="font-serif text-[clamp(1.6rem,3vw,2.2rem)] text-primary italic mt-4 mb-1">
-                Bienvenue
+              <h2 className="font-serif text-[clamp(1.6rem,3vw,2.2rem)] text-primary italic mt-4 mb-1 text-center">
+                {t.auth_welcome}
               </h2>
-              <p className="text-muted-foreground text-sm">
-                Connectez-vous ou créez votre compte pour gérer vos aventures
+              <p className="text-muted-foreground text-sm text-center">
+                {t.auth_subtitle}
               </p>
             </div>
 
@@ -183,11 +204,11 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
               <TabsList className="grid w-full grid-cols-2 mb-8 bg-secondary/60 rounded-xl p-1 h-12">
                 <TabsTrigger value="login" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm h-10">
                   <LogIn className="w-4 h-4" />
-                  Connexion
+                  {t.login}
                 </TabsTrigger>
                 <TabsTrigger value="register" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm h-10">
                   <UserPlus className="w-4 h-4" />
-                  Inscription
+                  {t.register}
                 </TabsTrigger>
               </TabsList>
 
@@ -195,15 +216,15 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                 <Form {...loginForm}>
                   <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-5">
                     <FormField control={loginForm.control} name="email" render={({ field }) => (
-                      <InputField icon={Mail} label={t.email} type="email" placeholder="votre@email.com" {...field} />
+                      <InputField icon={Mail} label={t.email} type="email" placeholder={t.email_placeholder} {...field} />
                     )} />
                     <FormField control={loginForm.control} name="password" render={({ field }) => (
-                      <InputField icon={Lock} label="Mot de passe" placeholder="••••••••" showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
+                      <InputField icon={Lock} label={t.password || 'Mot de passe'} placeholder={t.password_placeholder} showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
                     )} />
 
                     <div className="flex items-center justify-end">
                       <a href="#" className="text-xs text-accent hover:text-accent/80 transition-colors font-medium">
-                        Mot de passe oublié ?
+                        {t.forgot_password}
                       </a>
                     </div>
 
@@ -211,10 +232,10 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                       {isLoading ? (
                         <span className="flex items-center gap-2">
                           <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          Connexion...
+                          {t.sign_in}...
                         </span>
                       ) : (
-                        <span className="flex items-center gap-2">Se connecter <ArrowRight className="w-4 h-4" /></span>
+                        <span className="flex items-center gap-2">{t.sign_in} <ArrowRight className="w-4 h-4" /></span>
                       )}
                     </Button>
 
@@ -245,20 +266,20 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                   <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <FormField control={registerForm.control} name="firstName" render={({ field }) => (
-                        <InputField icon={User} label={t.first_name} placeholder="Jean" {...field} />
+                        <InputField icon={User} label={t.first_name} placeholder={t.first_name_placeholder} {...field} />
                       )} />
                       <FormField control={registerForm.control} name="lastName" render={({ field }) => (
-                        <InputField icon={User} label={t.last_name} placeholder="Dupont" {...field} />
+                        <InputField icon={User} label={t.last_name} placeholder={t.last_name_placeholder} {...field} />
                       )} />
                     </div>
                     <FormField control={registerForm.control} name="email" render={({ field }) => (
-                      <InputField icon={Mail} label={t.email} type="email" placeholder="votre@email.com" {...field} />
+                      <InputField icon={Mail} label={t.email} type="email" placeholder={t.email_placeholder} {...field} />
                     )} />
                     <FormField control={registerForm.control} name="password" render={({ field }) => (
-                      <InputField icon={Lock} label="Mot de passe" placeholder="••••••••" showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
+                      <InputField icon={Lock} label={t.password || 'Mot de passe'} placeholder={t.password_placeholder} showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
                     )} />
                     <FormField control={registerForm.control} name="confirmPassword" render={({ field }) => (
-                      <InputField icon={Lock} label="Confirmer" placeholder="••••••••" showToggle isVisible={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} {...field} />
+                      <InputField icon={Lock} label="Confirmer" placeholder={t.confirm_password_placeholder} showToggle isVisible={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} {...field} />
                     )} />
 
                     {/* Password strength indicator */}
@@ -286,10 +307,10 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                       {isLoading ? (
                         <span className="flex items-center gap-2">
                           <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          Inscription...
+                          {t.sign_up}...
                         </span>
                       ) : (
-                        <span className="flex items-center gap-2">Créer mon compte <ArrowRight className="w-4 h-4" /></span>
+                        <span className="flex items-center gap-2">{t.sign_up} <ArrowRight className="w-4 h-4" /></span>
                       )}
                     </Button>
                   </form>

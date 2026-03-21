@@ -52,13 +52,11 @@ export default function AdminDashboard() {
         <div className="p-6">
           {/* Logo */}
           <div className="flex items-center gap-3 mb-10">
-            <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-forest to-moss flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-cream" />
-            </div>
-            <div>
-              <h2 className="text-cream font-serif text-lg font-bold italic">Madagascar</h2>
-              <span className="text-moss/60 font-mono text-[0.65rem] tracking-[0.15em] uppercase">Admin Panel</span>
-            </div>
+            <img 
+              src="/src/assets/Madagasacar_Travel_Agency.png" 
+              alt="Madagascar Travel Agency" 
+              className="h-10 w-auto object-contain"
+            />
           </div>
 
           {/* Nav */}
@@ -89,7 +87,7 @@ export default function AdminDashboard() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-cream text-sm font-medium truncate">Admin User</p>
-              <p className="text-cream/40 text-xs truncate font-mono">admin@mada.mg</p>
+              <p className="text-cream/40 text-xs truncate font-mono">admin@madagascartravel.mg</p>
             </div>
             <button className="text-cream/30 hover:text-cream/60 transition-colors">
               <LogOut className="w-4 h-4" />

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Globe, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { type Lang } from '@/lib/i18n';
 
 interface HeaderProps {
@@ -13,6 +13,7 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 40);
@@ -28,23 +29,18 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 ${
         scrolled
-          ? 'py-3 bg-background/80 backdrop-blur-2xl shadow-sm border-b border-border/50'
-          : 'py-5'
+          ? 'py-2 bg-background/80 backdrop-blur-2xl shadow-sm border-b border-border/50'
+          : 'py-3'
       }`}
     >
       <div className="w-[min(90%,1400px)] mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
         <a href="#" className="flex items-center gap-3 shrink-0 group">
-          <div className="flex flex-col leading-tight">
-            <strong className={`font-serif text-xl font-bold transition-colors duration-300 ${
-              scrolled ? 'text-primary' : 'text-primary-foreground'
-            }`}>
-              Mada Tours
-            </strong>
-            <span className="font-mono text-[0.6rem] tracking-[0.18em] uppercase text-accent">
-              Madagascar
-            </span>
-          </div>
+          <img 
+            src={scrolled ? "/src/assets/Madagasacar_Travel_Agency2.png" : "/src/assets/Madagasacar_Travel_Agency.png"} 
+            alt="Madagascar Travel Agency" 
+            className="h-16 w-auto object-contain"
+          />
         </a>
 
         {/* Desktop Nav */}
@@ -103,13 +99,25 @@ const Header = ({ lang, onLangChange }: HeaderProps) => {
                   className="absolute top-full mt-2 right-0 bg-card rounded-xl shadow-lg border border-border overflow-hidden min-w-[150px] z-50"
                 >
                   <button
-                    onClick={() => { onLangChange('fr'); setLangOpen(false); }}
+                    onClick={() => { 
+                      onLangChange('fr'); 
+                      setLangOpen(false);
+                      // Update URL without page reload
+                      const newUrl = window.location.pathname + (window.location.search ? window.location.search.replace(/lang=[^&]*/, 'lang=fr') : '?lang=fr');
+                      window.history.pushState({}, '', newUrl);
+                    }}
                     className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
                   >
                     🇫🇷 Français
                   </button>
                   <button
-                    onClick={() => { onLangChange('en'); setLangOpen(false); }}
+                    onClick={() => { 
+                      onLangChange('en'); 
+                      setLangOpen(false);
+                      // Update URL without page reload
+                      const newUrl = window.location.pathname + (window.location.search ? window.location.search.replace(/lang=[^&]*/, 'lang=en') : '?lang=en');
+                      window.history.pushState({}, '', newUrl);
+                    }}
                     className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium hover:bg-cream transition-colors"
                   >
                     🇬🇧 English

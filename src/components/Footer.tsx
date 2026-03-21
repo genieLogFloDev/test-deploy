@@ -20,7 +20,11 @@ const Footer = ({ lang }: FooterProps) => {
             {/* Brand */}
             <div>
               <div className="flex items-center gap-3 mb-6">
-                <strong className="font-serif text-2xl text-primary-foreground">Mada Tours</strong>
+                <img 
+                  src="/src/assets/Madagasacar_Travel_Agency.png" 
+                  alt="Madagascar Travel Agency" 
+                  className="h-28 w-auto object-contain"
+                />
               </div>
               <p className="text-sm leading-relaxed mb-6 max-w-[280px]">{t.footer_desc}</p>
               <div className="flex gap-2">
@@ -89,7 +93,7 @@ const Footer = ({ lang }: FooterProps) => {
           {/* Bottom */}
           <div className="pt-8 border-t border-primary-foreground/[0.06] flex items-center justify-between flex-wrap gap-4">
             <p className="text-xs text-primary-foreground/30 font-mono tracking-wide">
-              © {new Date().getFullYear()} Mada Tours — {lang === 'fr' ? 'Tous droits réservés' : 'All rights reserved'}
+              © {new Date().getFullYear()} Madagascar Travel Agency — {lang === 'fr' ? 'Tous droits réservés' : 'All rights reserved'}
             </p>
             <div className="flex gap-6">
               {[

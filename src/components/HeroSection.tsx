@@ -75,7 +75,7 @@ const HeroSection = ({ lang }: HeroSectionProps) => {
       <div className="absolute inset-0 bg-gradient-to-b from-dark/60 via-dark/30 to-dark/80" />
       <div className="absolute inset-0 bg-gradient-to-r from-dark/50 via-transparent to-transparent" />
 
-      {/* Content */}
+      {/* Contenu principal */}
       <div className="absolute inset-0 flex items-end">
         <div className="w-[min(90%,1400px)] mx-auto px-4 pb-32">
           <motion.div style={{ y: textY }}>

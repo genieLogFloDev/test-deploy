@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { type Lang } from '@/lib/i18n';
 import Header from '@/components/Header';
 import HeroSection from '@/components/HeroSection';
@@ -11,7 +12,22 @@ import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 
 const Index = () => {
-  const [lang, setLang] = useState<Lang>('fr');
+  const location = useLocation();
+  const getLangFromUrl = (): Lang => {
+    const params = new URLSearchParams(location.search);
+    const langParam = params.get('lang');
+    return (langParam === 'en' ? 'en' : 'fr');
+  };
+  
+  const [lang, setLang] = useState<Lang>(getLangFromUrl());
+
+  // Update lang when URL changes
+  useEffect(() => {
+    const newLang = getLangFromUrl();
+    if (newLang !== lang) {
+      setLang(newLang);
+    }
+  }, [location.search, lang]);
 
   return (
     <div className="min-h-screen grain-overlay">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calendar, Plus, User, MapPin, Heart, Bell, LogOut, 
@@ -11,13 +12,28 @@ import MyBookings from '@/components/client/MyBookings';
 import BookCircuit from '@/components/client/BookCircuit';
 import ClientProfile from '@/components/client/ClientProfile';
 import ClientWishlist from '@/components/client/ClientWishlist';
+import { type Lang } from '@/lib/i18n';
 
-const navItems = [
+const getLangFromUrl = (location: any): Lang => {
+  const params = new URLSearchParams(location.search);
+  const langParam = params.get('lang');
+  return (langParam === 'en' ? 'en' : 'fr');
+};
+
+const navItemsFr = [
   { id: 'overview', label: 'Aperçu', icon: Compass },
   { id: 'bookings', label: 'Mes Réservations', icon: Calendar },
   { id: 'new-booking', label: 'Réserver', icon: Plus },
   { id: 'wishlist', label: 'Favoris', icon: Heart },
   { id: 'profile', label: 'Mon Profil', icon: User },
+];
+
+const navItemsEn = [
+  { id: 'overview', label: 'Overview', icon: Compass },
+  { id: 'bookings', label: 'My Bookings', icon: Calendar },
+  { id: 'new-booking', label: 'Book', icon: Plus },
+  { id: 'wishlist', label: 'Wishlist', icon: Heart },
+  { id: 'profile', label: 'My Profile', icon: User },
 ];
 
 const quickStats = [
@@ -43,10 +59,15 @@ const upcomingTrip = {
 };
 
 export default function ClientDashboard() {
+  const location = useLocation();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState('overview');
   const [showNotifs, setShowNotifs] = useState(false);
+  
+  const lang = getLangFromUrl(location);
+  const isEnglish = lang === 'en';
+  const navItems = isEnglish ? navItemsEn : navItemsFr;
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
