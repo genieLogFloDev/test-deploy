@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { motion } from 'framer-motion';
-import { User, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, Shield, Gift } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, Shield, Gift, Compass, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -62,54 +62,130 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
   };
 
   const benefits = [
-    { icon: User, title: 'Profil Personnalisé', desc: 'Accédez à votre historique de réservations et préférences de voyage' },
-    { icon: Shield, title: 'Sécurisé', desc: 'Vos données sont protégées avec un chiffrement de bout en bout' },
-    { icon: Gift, title: 'Offres Exclusives', desc: 'Recevez des promotions spéciales et des recommandations personnalisées' },
+    { icon: Compass, title: 'Circuits Exclusifs', desc: 'Accédez à des itinéraires sur mesure créés par nos experts locaux' },
+    { icon: Shield, title: 'Voyage Sécurisé', desc: 'Assurance complète et assistance 24h/24 pendant votre séjour' },
+    { icon: Gift, title: 'Programme Fidélité', desc: 'Cumulez des points et bénéficiez de réductions sur vos prochains voyages' },
   ];
 
+  const InputField = ({ icon: Icon, label, type = 'text', placeholder, showToggle, isVisible, onToggle, ...fieldProps }: any) => (
+    <FormItem>
+      <FormLabel className="flex items-center gap-2 text-[10px] font-mono tracking-[0.15em] uppercase text-muted-foreground">
+        <Icon className="w-3 h-3" /> {label}
+      </FormLabel>
+      <FormControl>
+        <div className="relative">
+          <Input
+            type={showToggle ? (isVisible ? 'text' : 'password') : type}
+            placeholder={placeholder}
+            className="h-12 rounded-xl border-border bg-background/50 focus:border-primary/30 focus:ring-primary/10 pr-12"
+            {...fieldProps}
+          />
+          {showToggle && (
+            <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" onClick={onToggle}>
+              {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </Button>
+          )}
+        </div>
+      </FormControl>
+      <FormMessage />
+    </FormItem>
+  );
+
   return (
-    <section className="min-h-screen py-32 relative overflow-hidden bg-cream">
-      {/* Decorative */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full bg-primary/[0.03] blur-3xl" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-accent/[0.04] blur-3xl" />
+    <section className="min-h-screen relative overflow-hidden bg-background">
+      {/* Split layout */}
+      <div className="flex min-h-screen">
+        {/* Left: Visual Panel (hidden on mobile) */}
+        <div className="hidden lg:flex lg:w-[45%] relative bg-gradient-to-br from-primary via-forest-mid to-jungle items-center justify-center p-12">
+          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1580060839134-75a5edca2e99?w=1200&q=80')] bg-cover bg-center opacity-20" />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/90 via-forest-mid/80 to-jungle/70" />
+          
+          <div className="relative z-10 text-primary-foreground max-w-md">
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+              <span className="inline-flex items-center gap-2 font-mono text-[0.65rem] tracking-[0.2em] uppercase text-primary-foreground/60 mb-6">
+                <span className="w-8 h-px bg-primary-foreground/30" />
+                Madagascar
+                <span className="w-8 h-px bg-primary-foreground/30" />
+              </span>
+              <h1 className="font-serif text-[clamp(2.5rem,5vw,4rem)] italic leading-[1.1] mb-6">
+                Votre prochaine<br />
+                <span className="text-gold">aventure</span><br />
+                commence ici
+              </h1>
+              <p className="text-primary-foreground/70 leading-relaxed text-sm mb-10">
+                Rejoignez notre communauté de voyageurs passionnés et découvrez Madagascar comme jamais auparavant.
+              </p>
 
-      <div className="w-[min(90%,1100px)] mx-auto px-4 relative">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16"
-        >
-          <span className="inline-flex items-center gap-2 font-mono text-[0.7rem] tracking-[0.2em] uppercase text-accent mb-5">
-            <span className="w-8 h-px bg-accent" />
-            Espace Membre
-            <span className="w-8 h-px bg-accent" />
-          </span>
-          <h2 className="font-serif text-[clamp(2.2rem,4.5vw,3.5rem)] text-primary italic mb-4">
-            Mon Compte
-          </h2>
-          <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Connectez-vous ou créez votre compte pour accéder à vos réservations et bénéficier d'offres exclusives
-          </p>
-        </motion.div>
+              <div className="space-y-5">
+                {benefits.map((b, i) => (
+                  <motion.div
+                    key={b.title}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.4 + i * 0.15 }}
+                    className="flex items-start gap-4 group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-primary-foreground/10 flex items-center justify-center shrink-0 group-hover:bg-primary-foreground/20 transition-colors">
+                      <b.icon className="w-5 h-5 text-gold" strokeWidth={1.5} />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-sm text-primary-foreground mb-0.5">{b.title}</h3>
+                      <p className="text-primary-foreground/50 text-xs leading-relaxed">{b.desc}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
 
-        {/* Auth Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-[560px] mx-auto"
-        >
-          <div className="bg-card rounded-2xl border border-primary/[0.06] shadow-lg p-8 md:p-10">
+              {/* Social proof */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1 }}
+                className="mt-12 flex items-center gap-3"
+              >
+                <div className="flex -space-x-2">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-br from-gold/80 to-accent border-2 border-primary flex items-center justify-center">
+                      <User className="w-3 h-3 text-primary-foreground" />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-primary-foreground/50 text-xs">
+                  <span className="text-primary-foreground font-medium">+2 500</span> voyageurs nous font confiance
+                </p>
+              </motion.div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Right: Auth Form */}
+        <div className="flex-1 flex items-center justify-center p-6 md:p-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full max-w-[440px]"
+          >
+            {/* Logo */}
+            <div className="mb-10">
+              <a href="/" className="font-serif text-2xl font-bold text-primary italic tracking-tight">
+                Mada<span className="text-accent">Travel</span>
+              </a>
+              <h2 className="font-serif text-[clamp(1.6rem,3vw,2.2rem)] text-primary italic mt-4 mb-1">
+                Bienvenue
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Connectez-vous ou créez votre compte pour gérer vos aventures
+              </p>
+            </div>
+
             <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-8 bg-secondary/60 rounded-xl p-1">
-                <TabsTrigger value="login" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm">
+              <TabsList className="grid w-full grid-cols-2 mb-8 bg-secondary/60 rounded-xl p-1 h-12">
+                <TabsTrigger value="login" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm h-10">
                   <LogIn className="w-4 h-4" />
                   Connexion
                 </TabsTrigger>
-                <TabsTrigger value="register" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm">
+                <TabsTrigger value="register" className="flex items-center gap-2 rounded-lg data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm font-medium text-sm h-10">
                   <UserPlus className="w-4 h-4" />
                   Inscription
                 </TabsTrigger>
@@ -119,32 +195,10 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                 <Form {...loginForm}>
                   <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-5">
                     <FormField control={loginForm.control} name="email" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2 text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">
-                          <Mail className="w-3.5 h-3.5" /> {t.email}
-                        </FormLabel>
-                        <FormControl>
-                          <Input type="email" placeholder="votre@email.com" className="h-12 rounded-xl border-border bg-background/50 focus:border-primary/30 focus:ring-primary/10" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <InputField icon={Mail} label={t.email} type="email" placeholder="votre@email.com" {...field} />
                     )} />
-
                     <FormField control={loginForm.control} name="password" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2 text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">
-                          <Lock className="w-3.5 h-3.5" /> Mot de passe
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input type={showPassword ? "text" : "password"} placeholder="••••••••" className="h-12 rounded-xl border-border bg-background/50 focus:border-primary/30 pr-12" {...field} />
-                            <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" onClick={() => setShowPassword(!showPassword)}>
-                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </Button>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <InputField icon={Lock} label="Mot de passe" placeholder="••••••••" showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
                     )} />
 
                     <div className="flex items-center justify-end">
@@ -153,118 +207,96 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                       </a>
                     </div>
 
-                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm transition-all duration-300" disabled={isLoading}>
-                      {isLoading ? 'Connexion...' : 'Se connecter'}
+                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" disabled={isLoading}>
+                      {isLoading ? (
+                        <span className="flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                          Connexion...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">Se connecter <ArrowRight className="w-4 h-4" /></span>
+                      )}
                     </Button>
+
+                    {/* Divider */}
+                    <div className="flex items-center gap-4 my-2">
+                      <div className="flex-1 h-px bg-border" />
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">ou</span>
+                      <div className="flex-1 h-px bg-border" />
+                    </div>
+
+                    {/* Social login (demo) */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
+                        <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Google
+                      </Button>
+                      <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
+                        <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                        Facebook
+                      </Button>
+                    </div>
                   </form>
                 </Form>
               </TabsContent>
 
               <TabsContent value="register">
                 <Form {...registerForm}>
-                  <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-5">
-                    <div className="grid grid-cols-2 gap-4">
+                  <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
                       <FormField control={registerForm.control} name="firstName" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">{t.first_name}</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Jean" className="h-12 rounded-xl border-border bg-background/50" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                        <InputField icon={User} label={t.first_name} placeholder="Jean" {...field} />
                       )} />
                       <FormField control={registerForm.control} name="lastName" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">{t.last_name}</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Dupont" className="h-12 rounded-xl border-border bg-background/50" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                        <InputField icon={User} label={t.last_name} placeholder="Dupont" {...field} />
                       )} />
                     </div>
-
                     <FormField control={registerForm.control} name="email" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2 text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">
-                          <Mail className="w-3.5 h-3.5" /> {t.email}
-                        </FormLabel>
-                        <FormControl>
-                          <Input type="email" placeholder="votre@email.com" className="h-12 rounded-xl border-border bg-background/50" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <InputField icon={Mail} label={t.email} type="email" placeholder="votre@email.com" {...field} />
                     )} />
-
                     <FormField control={registerForm.control} name="password" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2 text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">
-                          <Lock className="w-3.5 h-3.5" /> Mot de passe
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input type={showPassword ? "text" : "password"} placeholder="••••••••" className="h-12 rounded-xl border-border bg-background/50 pr-12" {...field} />
-                            <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" onClick={() => setShowPassword(!showPassword)}>
-                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </Button>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <InputField icon={Lock} label="Mot de passe" placeholder="••••••••" showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
                     )} />
-
                     <FormField control={registerForm.control} name="confirmPassword" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2 text-xs font-mono tracking-[0.08em] uppercase text-muted-foreground">
-                          <Lock className="w-3.5 h-3.5" /> Confirmer
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <Input type={showConfirmPassword ? "text" : "password"} placeholder="••••••••" className="h-12 rounded-xl border-border bg-background/50 pr-12" {...field} />
-                            <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
-                              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </Button>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <InputField icon={Lock} label="Confirmer" placeholder="••••••••" showToggle isVisible={showConfirmPassword} onToggle={() => setShowConfirmPassword(!showConfirmPassword)} {...field} />
                     )} />
 
-                    <p className="text-xs text-muted-foreground leading-relaxed">
+                    {/* Password strength indicator */}
+                    <div className="space-y-1.5">
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4].map(i => (
+                          <div key={i} className={`flex-1 h-1 rounded-full ${
+                            i <= (registerForm.watch('password')?.length >= 12 ? 4 : registerForm.watch('password')?.length >= 8 ? 3 : registerForm.watch('password')?.length >= 6 ? 2 : 0)
+                              ? i <= 2 ? 'bg-accent' : 'bg-jungle'
+                              : 'bg-border'
+                          }`} />
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">Min. 6 caractères</p>
+                    </div>
+
+                    <p className="text-[10px] text-muted-foreground leading-relaxed">
                       En vous inscrivant, vous acceptez nos{' '}
                       <a href="#" className="text-accent hover:underline">conditions d'utilisation</a>{' '}
                       et notre{' '}
                       <a href="#" className="text-accent hover:underline">politique de confidentialité</a>
                     </p>
 
-                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm transition-all duration-300" disabled={isLoading}>
-                      {isLoading ? 'Inscription...' : "S'inscrire"}
+                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" disabled={isLoading}>
+                      {isLoading ? (
+                        <span className="flex items-center gap-2">
+                          <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                          Inscription...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">Créer mon compte <ArrowRight className="w-4 h-4" /></span>
+                      )}
                     </Button>
                   </form>
                 </Form>
               </TabsContent>
             </Tabs>
-          </div>
-        </motion.div>
-
-        {/* Benefits */}
-        <div className="grid md:grid-cols-3 gap-6 mt-16">
-          {benefits.map((b, i) => (
-            <motion.div
-              key={b.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 + i * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="group bg-card rounded-2xl p-7 border border-primary/[0.06] hover:border-primary/15 shadow-sm hover:shadow-md transition-all duration-500 text-center"
-            >
-              <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/10 to-accent/5 flex items-center justify-center mx-auto mb-5 group-hover:from-primary group-hover:to-forest-mid group-hover:scale-110 transition-all duration-500">
-                <b.icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors duration-300" strokeWidth={1.5} />
-              </div>
-              <h3 className="font-serif text-lg text-primary mb-2">{b.title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{b.desc}</p>
-            </motion.div>
-          ))}
+          </motion.div>
         </div>
       </div>
     </section>
