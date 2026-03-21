@@ -11,8 +11,8 @@ export default function ClientDashboard() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) { window.location.href = '/'; return; }
-      setUser(user);
+      // Allow access without authentication: don't redirect if no user
+      setUser(user ?? null);
       setLoading(false);
     });
   }, []);
