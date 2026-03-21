@@ -6,7 +6,7 @@ const Account = () => {
   const [lang] = useState<Lang>('fr');
 
   return (
-    <div className="min-h-screen grain-overlay">
+    <div className="grain-overlay">
       <AuthSection lang={lang} />
     </div>
   );
