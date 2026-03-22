@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Loader</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-button {
+            padding: 12px 24px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 200px;
+            height: 48px;
+        }
+        .test-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .loader {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ffffff;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .text-content {
+            transition: opacity 0.2s ease;
+        }
+        .hidden {
+            opacity: 0;
+        }
+        .visible {
+            opacity: 1;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            background: #e5e7eb;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test du Loader</h1>
+    
+    <div class="status" id="status">
+        État: Prêt
+    </div>
+    
+    <button class="test-button" id="testButton" onclick="testLoader()">
+        <span class="text-content" id="buttonText">
+            Tester le loader
+        </span>
+        <div class="loader hidden" id="loader"></div>
+    </button>
+    
+    <div style="margin-top: 20px;">
+        <h3>Instructions:</h3>
+        <ol>
+            <li>Cliquez sur "Tester le loader"</li>
+            <li>Le loader devrait apparaître pendant 3 secondes</li>
+            <li>Le texte devrait disparaître pendant le chargement</li>
+            <li>Vérifiez la console pour les logs</li>
+        </ol>
+    </div>
+
+    <script>
+        let isLoading = false;
+        
+        function testLoader() {
+            if (isLoading) return;
+            
+            const button = document.getElementById('testButton');
+            const buttonText = document.getElementById('buttonText');
+            const loader = document.getElementById('loader');
+            const status = document.getElementById('status');
+            
+            console.log('Test started');
+            isLoading = true;
+            
+            // Désactiver le bouton
+            button.disabled = true;
+            
+            // Afficher le loader, cacher le texte
+            loader.classList.remove('hidden');
+            buttonText.classList.add('hidden');
+            
+            // Mettre à jour le statut
+            status.textContent = 'État: Chargement...';
+            status.style.background = '#fef3c7';
+            
+            // Simuler un délai de 3 secondes
+            setTimeout(() => {
+                console.log('Test finished');
+                
+                // Cacher le loader, afficher le texte
+                loader.classList.add('hidden');
+                buttonText.classList.remove('hidden');
+                
+                // Réactiver le bouton
+                button.disabled = false;
+                isLoading = false;
+                
+                // Mettre à jour le statut
+                status.textContent = 'État: Terminé!';
+                status.style.background = '#d1fae5';
+                
+                // Revenir à l'état normal après 1 seconde
+                setTimeout(() => {
+                    status.textContent = 'État: Prêt';
+                    status.style.background = '#e5e7eb';
+                }, 1000);
+            }, 3000);
+        }
+        
+        // Log pour vérifier que le script est chargé
+        console.log('Loader test script loaded');
+    </script>
+</body>
+</html>

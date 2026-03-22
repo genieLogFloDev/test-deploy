@@ -1,16 +1,48 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, forwardRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { motion } from 'framer-motion';
-import { User, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, Shield, Gift, Compass, ArrowRight } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, Shield, Gift, Compass, ArrowRight, CheckCircle, AlertCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useSessionContext } from '@/context/SessionContext';
 import { type Lang, texts } from '@/lib/i18n';
 import PhoneInput from '@/components/PhoneInput';
 
+// Types
+interface AuthSectionProps {
+  lang: Lang;
+  onAuthSuccess?: (user: any) => void;
+  redirectTo?: string;
+}
+
+type LoginFormData = {
+  email: string;
+  password: string;
+};
+
+type RegisterFormData = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phone?: string;
+};
+
+type NotificationType = 'success' | 'error' | 'info';
+
+interface NotificationState {
+  type: NotificationType;
+  message: string;
+  visible: boolean;
+}
+
+// Schemas
 const loginSchema = z.object({
   email: z.string().email('Adresse email invalide'),
   password: z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères'),
@@ -28,18 +60,13 @@ const registerSchema = z.object({
   path: ["confirmPassword"],
 });
 
-type LoginFormData = z.infer<typeof loginSchema>;
-type RegisterFormData = z.infer<typeof registerSchema>;
-
-interface AuthSectionProps {
-  lang: Lang;
-}
-
-const AuthSection = ({ lang }: AuthSectionProps) => {
+const AuthSection = ({ lang, onAuthSuccess, redirectTo = '/dashboard' }: AuthSectionProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [notification, setNotification] = useState<NotificationState>({ type: 'info', message: '', visible: false });
+  
   const t = texts[lang];
+  const { login, register, isLoading, error, clearError } = useSessionContext();
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -51,67 +78,91 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
     defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '', phone: '' },
   });
 
-  const onLogin = async (data: LoginFormData) => {
-    setIsLoading(true);
+  // Notification system
+  const showNotification = (type: NotificationType, message: string) => {
+    setNotification({ type, message, visible: true });
+    setTimeout(() => {
+      setNotification(prev => ({ ...prev, visible: false }));
+    }, 5000);
+  };
+
+  const hideNotification = () => {
+    setNotification(prev => ({ ...prev, visible: false }));
+  };
+
+  // Gérer la connexion avec le contexte de session
+  const handleLogin = async (data: LoginFormData) => {
+    console.log('🚀 Login started with session context');
+    
     try {
-      const response = await fetch('http://localhost:3001/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        localStorage.setItem('token', result.token);
-        localStorage.setItem('user', JSON.stringify(result.user));
-        alert('Connexion réussie !');
-        // Redirect or update UI as needed
+      const result = await login(data);
+      
+      if (result.success) {
+        console.log('✅ Login successful:', result.user);
+        
+        // Call parent callback if provided
+        if (onAuthSuccess) {
+          onAuthSuccess(result.user);
+        }
+        
+        // Show success notification
+        showNotification('success', `Bon retour ${result.user.first_name} !`);
+        
+        // Redirect after delay
+        setTimeout(() => {
+          if (redirectTo) {
+            window.location.href = redirectTo;
+          }
+        }, 2000);
       } else {
-        alert(result.error || 'Erreur de connexion');
+        console.error('❌ Login failed:', result.error);
+        showNotification('error', result.error || 'Erreur de connexion');
       }
     } catch (error) {
-      console.error('Login error:', error);
-      alert('Erreur de connexion');
-    } finally {
-      setIsLoading(false);
+      console.error('💥 Login error:', error);
+      showNotification('error', 'Erreur de connexion. Veuillez réessayer.');
     }
   };
 
-  const onRegister = async (data: RegisterFormData) => {
-    setIsLoading(true);
+  // Gérer l'inscription avec le contexte de session
+  const handleRegister = async (data: RegisterFormData) => {
+    console.log('🚀 Register started with session context');
+    
     try {
-      const response = await fetch('http://localhost:3001/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-          first_name: data.firstName,
-          last_name: data.lastName,
-          phone: data.phone || null,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        localStorage.setItem('token', result.token);
-        localStorage.setItem('user', JSON.stringify(result.user));
-        alert('Inscription réussie !');
-        // Redirect or update UI as needed
+      const userData = {
+        email: data.email,
+        password: data.password,
+        first_name: data.firstName,
+        last_name: data.lastName,
+        phone: data.phone || null,
+      };
+      
+      const result = await register(userData);
+      
+      if (result.success) {
+        console.log('✅ Register successful:', result.user);
+        
+        // Call parent callback if provided
+        if (onAuthSuccess) {
+          onAuthSuccess(result.user);
+        }
+        
+        // Show success notification
+        showNotification('success', `Bienvenue ${result.user.first_name} ! Votre compte a été créé avec succès.`);
+        
+        // Redirect after delay
+        setTimeout(() => {
+          if (redirectTo) {
+            window.location.href = redirectTo;
+          }
+        }, 2500);
       } else {
-        alert(result.error || 'Erreur d\'inscription');
+        console.error('❌ Register failed:', result.error);
+        showNotification('error', result.error || 'Erreur d\'inscription');
       }
     } catch (error) {
-      console.error('Register error:', error);
-      alert('Erreur d\'inscription');
-    } finally {
-      setIsLoading(false);
+      console.error('💥 Register error:', error);
+      showNotification('error', 'Erreur d\'inscription. Veuillez réessayer.');
     }
   };
 
@@ -121,8 +172,9 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
     { icon: Gift, title: t.personalized_recommendations || 'Programme Fidélité', desc: 'Cumulez des points et bénéficiez de réductions sur vos prochains voyages' },
   ];
 
-  const InputField = ({ icon: Icon, label, type = 'text', placeholder, showToggle, isVisible, onToggle, ...fieldProps }: any) => {
-    const inputRef = useRef<HTMLInputElement>(null);
+  const InputField = forwardRef(({ icon: Icon, label, type = 'text', placeholder, showToggle, isVisible, onToggle, ...fieldProps }: any, ref) => {
+    const internalRef = useRef<HTMLInputElement>(null);
+    const inputRef = ref || internalRef;
     
     return (
       <FormItem>
@@ -146,13 +198,12 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                 className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:text-primary hover:bg-transparent" 
                 onClick={() => {
                   onToggle();
-                  // Remettre le focus sur l'input après le clic
                   setTimeout(() => {
-                    inputRef.current?.focus();
+                    (inputRef as React.RefObject<HTMLInputElement>)?.current?.focus();
                   }, 0);
                 }}
               >
-                {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </Button>
             )}
           </div>
@@ -160,10 +211,53 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
         <FormMessage />
       </FormItem>
     );
-  };
+  });
+
+  InputField.displayName = 'InputField';
 
   return (
     <section className="min-h-screen relative overflow-hidden bg-background">
+      {/* Notification Toast */}
+      {notification.visible && (
+        <motion.div
+          initial={{ opacity: 0, y: -50, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -50, scale: 0.95 }}
+          className="fixed top-4 right-4 z-50 max-w-sm"
+        >
+          <Alert 
+            className={`${
+              notification.type === 'success' 
+                ? 'bg-green-50 border-green-200 text-green-800' 
+                : notification.type === 'error' 
+                ? 'bg-red-50 border-red-200 text-red-800' 
+                : 'bg-blue-50 border-blue-200 text-blue-800'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0">
+                {notification.type === 'success' && <CheckCircle className="w-5 h-5 text-green-600" />}
+                {notification.type === 'error' && <AlertCircle className="w-5 h-5 text-red-600" />}
+                {notification.type === 'info' && <AlertCircle className="w-5 h-5 text-blue-600" />}
+              </div>
+              <div className="flex-1">
+                <AlertDescription className="text-sm font-medium">
+                  {notification.message}
+                </AlertDescription>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-transparent"
+                onClick={hideNotification}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </Alert>
+        </motion.div>
+      )}
+
       {/* Split layout */}
       <div className="flex min-h-screen">
         {/* Left: Visual Panel (hidden on mobile) */}
@@ -267,57 +361,68 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
               </TabsList>
 
               <TabsContent value="login">
-                <Form {...loginForm}>
-                  <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-5">
-                    <FormField control={loginForm.control} name="email" render={({ field }) => (
-                      <InputField icon={Mail} label={t.email} type="email" placeholder={t.email_placeholder} {...field} />
-                    )} />
-                    <FormField control={loginForm.control} name="password" render={({ field }) => (
-                      <InputField icon={Lock} label={t.password || 'Mot de passe'} placeholder={t.password_placeholder} showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
-                    )} />
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  <Form {...loginForm}>
+                    <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-5">
+                      <FormField control={loginForm.control} name="email" render={({ field }) => (
+                        <InputField icon={Mail} label={t.email || 'Email'} placeholder={t.email_placeholder} {...field} />
+                      )} />
 
-                    <div className="flex items-center justify-end">
-                      <a href="#" className="text-xs text-accent hover:text-accent/80 transition-colors font-medium">
-                        {t.forgot_password}
-                      </a>
-                    </div>
+                      <FormField control={loginForm.control} name="password" render={({ field }) => (
+                        <InputField icon={Lock} label={t.password || 'Mot de passe'} placeholder={t.password_placeholder} showToggle isVisible={showPassword} onToggle={() => setShowPassword(!showPassword)} {...field} />
+                      )} />
 
-                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" disabled={isLoading}>
-                      {isLoading ? (
-                        <span className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          {t.sign_in}...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-2">{t.sign_in} <ArrowRight className="w-4 h-4" /></span>
-                      )}
-                    </Button>
+                      <div className="flex items-center justify-end">
+                        <a href="#" className="text-xs text-accent hover:text-accent/80 transition-colors font-medium">
+                          {t.forgot_password}
+                        </a>
+                      </div>
 
-                    {/* Divider */}
-                    <div className="flex items-center gap-4 my-2">
-                      <div className="flex-1 h-px bg-border" />
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">ou</span>
-                      <div className="flex-1 h-px bg-border" />
-                    </div>
-
-                    {/* Social login (demo) */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
-                        <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                        Google
+                      <Button 
+                        type="submit" 
+                        className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" 
+                        disabled={isLoading}
+                      >
+                        {isLoading ? (
+                          <div className="flex items-center gap-2">
+                            <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                            Connexion...
+                          </div>
+                        ) : (
+                          <span className="flex items-center gap-2">{t.sign_in} <ArrowRight className="w-4 h-4" /></span>
+                        )}
                       </Button>
-                      <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
-                        <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                        Facebook
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
+
+                      {/* Divider */}
+                      <div className="flex items-center gap-4 my-2">
+                        <div className="flex-1 h-px bg-border" />
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">ou</span>
+                        <div className="flex-1 h-px bg-border" />
+                      </div>
+
+                      {/* Social login (demo) */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
+                          <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                          Google
+                        </Button>
+                        <Button type="button" variant="outline" className="h-11 rounded-xl border-border hover:bg-secondary text-sm">
+                          <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                          Facebook
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </motion.div>
               </TabsContent>
 
               <TabsContent value="register">
                 <Form {...registerForm}>
-                  <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
+                  <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       <FormField control={registerForm.control} name="firstName" render={({ field }) => (
                         <InputField icon={User} label={t.first_name} placeholder={t.first_name_placeholder} {...field} />
@@ -365,12 +470,16 @@ const AuthSection = ({ lang }: AuthSectionProps) => {
                       <a href="#" className="text-accent hover:underline">politique de confidentialité</a>
                     </p>
 
-                    <Button type="submit" className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" disabled={isLoading}>
+                    <Button 
+                      type="submit" 
+                      className="magnetic-btn w-full h-12 rounded-xl bg-primary text-primary-foreground hover:bg-forest-mid font-medium text-sm" 
+                      disabled={isLoading}
+                    >
                       {isLoading ? (
-                        <span className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
                           <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                          {t.sign_up}...
-                        </span>
+                          Inscription...
+                        </div>
                       ) : (
                         <span className="flex items-center gap-2">{t.sign_up} <ArrowRight className="w-4 h-4" /></span>
                       )}

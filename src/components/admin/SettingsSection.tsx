@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,12 +6,25 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
-import { Globe, Bell, Shield, Palette, Save, Check } from 'lucide-react';
+import { Globe, Bell, Shield, Palette, Save, Check, RefreshCw } from 'lucide-react';
+import adminApi from '@/services/adminApi';
 import PhoneInput from '@/components/PhoneInput';
+
+interface SystemSettings {
+  siteName: string;
+  siteEmail: string;
+  phone: string;
+  address: string;
+  emailNotifications: boolean;
+  bookingAlerts: boolean;
+  marketingEmails: boolean;
+  autoConfirmBookings: boolean;
+}
 
 export default function SettingsSection() {
   const [saved, setSaved] = useState(false);
-  const [settings, setSettings] = useState({
+  const [isLoading, setIsLoading] = useState(false);
+  const [settings, setSettings] = useState<SystemSettings>({
     siteName: 'Madagascar Travel Agency',
     siteEmail: 'contact@madagascartravel.mg',
     phone: '+261 20 22 123 45',
@@ -22,14 +35,77 @@ export default function SettingsSection() {
     autoConfirmBookings: false,
   });
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    setIsLoading(true);
+    try {
+      const response = await adminApi.getSettings();
+      const settingsData = response.data.reduce((acc, setting) => {
+        acc[setting.key_name] = setting.value;
+        return acc;
+      }, {});
+      
+      setSettings({
+        siteName: settingsData.site_name || 'Madagascar Travel Agency',
+        siteEmail: settingsData.contact_email || 'contact@madagascartravel.mg',
+        phone: settingsData.contact_phone || '+261 20 22 123 45',
+        address: settingsData.company_address || 'Antananarivo, Madagascar',
+        emailNotifications: settingsData.email_notifications === 'true',
+        bookingAlerts: settingsData.booking_alerts === 'true',
+        marketingEmails: settingsData.marketing_emails === 'true',
+        autoConfirmBookings: settingsData.booking_confirmation_required === 'true',
+      });
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+      // Fallback vers valeurs par défaut
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setIsLoading(true);
+    try {
+      const settingsToUpdate = {
+        'site_name': settings.siteName,
+        'contact_email': settings.siteEmail,
+        'contact_phone': settings.phone,
+        'company_address': settings.address,
+        'email_notifications': settings.emailNotifications.toString(),
+        'booking_alerts': settings.bookingAlerts.toString(),
+        'marketing_emails': settings.marketingEmails.toString(),
+        'booking_confirmation_required': settings.autoConfirmBookings.toString(),
+      };
+
+      await adminApi.updateSettings(settingsToUpdate);
+      
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (error) {
+      console.error('Error saving settings:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="space-y-8 max-w-3xl">
-      <h2 className="text-xl font-serif font-semibold text-forest italic">Paramètres</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-serif font-semibold text-forest italic">Paramètres</h2>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={fetchSettings} className="flex items-center gap-2">
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Actualiser
+          </Button>
+          <Button onClick={handleSave} disabled={isLoading} className="bg-forest hover:bg-forest-mid text-cream flex items-center gap-2">
+            {saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+            {saved ? 'Enregistré' : isLoading ? 'Enregistrement...' : 'Enregistrer'}
+          </Button>
+        </div>
+      </div>
 
       {/* General */}
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>

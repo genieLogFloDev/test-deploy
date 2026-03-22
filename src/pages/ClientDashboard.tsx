@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calendar, Plus, User, MapPin, Heart, Bell, LogOut, 
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
 import MyBookings from '@/components/client/MyBookings';
 import BookCircuit from '@/components/client/BookCircuit';
 import ClientProfile from '@/components/client/ClientProfile';
@@ -60,10 +61,13 @@ const upcomingTrip = {
 
 export default function ClientDashboard() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activePage, setActivePage] = useState('overview');
   const [showNotifs, setShowNotifs] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   
   const lang = getLangFromUrl(location);
   const isEnglish = lang === 'en';
@@ -75,6 +79,44 @@ export default function ClientDashboard() {
       setLoading(false);
     });
   }, []);
+
+  const handleLogout = async () => {
+    const confirmed = window.confirm('Êtes-vous sûr de vouloir vous déconnecter ?');
+    if (!confirmed) return;
+
+    setIsLoggingOut(true);
+    try {
+      // Déconnexion Supabase
+      const { error } = await supabase.auth.signOut();
+      
+      if (error) {
+        throw error;
+      }
+
+      // Nettoyer le localStorage
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('supabase.auth.token');
+      
+      // Afficher un message de succès
+      toast({
+        title: 'Déconnexion réussie',
+        description: 'Vous avez été déconnecté avec succès',
+      });
+      
+      // Rediriger vers la page d'accueil
+      navigate('/');
+    } catch (error) {
+      console.error('Erreur lors de la déconnexion:', error);
+      toast({
+        title: 'Erreur',
+        description: 'Une erreur est survenue lors de la déconnexion',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -257,6 +299,18 @@ export default function ClientDashboard() {
               <Bell className="w-5 h-5 text-muted-foreground" />
               <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-accent" />
             </button>
+            <button
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="lg:hidden p-2 rounded-xl hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-50"
+              title="Se déconnecter"
+            >
+              {isLoggingOut ? (
+                <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <LogOut className="w-5 h-5" />
+              )}
+            </button>
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-forest-mid flex items-center justify-center">
               <User className="w-4 h-4 text-primary-foreground" />
             </div>
@@ -284,13 +338,23 @@ export default function ClientDashboard() {
                 </button>
               ))}
               <hr className="my-4 border-border" />
-              <a
-                href="/"
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
+              <button
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <LogOut className="w-4 h-4" />
-                Déconnexion
-              </a>
+                {isLoggingOut ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    Déconnexion...
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="w-4 h-4" />
+                    Déconnexion
+                  </>
+                )}
+              </button>
             </div>
           </nav>
 
@@ -309,6 +373,19 @@ export default function ClientDashboard() {
                   {item.label}
                 </button>
               ))}
+              <button
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="flex flex-col items-center gap-1 px-3 py-2 rounded-xl text-[10px] font-medium text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+                title="Se déconnecter"
+              >
+                {isLoggingOut ? (
+                  <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <LogOut className="w-5 h-5" />
+                )}
+                <span className="mt-1">Déco</span>
+              </button>
             </div>
           </div>
 

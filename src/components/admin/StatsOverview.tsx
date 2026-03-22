@@ -1,28 +1,63 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, Users, Calendar, DollarSign } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { TrendingUp, Users, Calendar, DollarSign, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
+import adminApi from '@/services/adminApi';
 
-const statCards: Array<{ key: keyof typeof defaultStats; label: string; icon: any; trend: string; suffix?: string; accent?: boolean; success?: boolean }> = [
+interface DashboardStats {
+  totalUsers: number;
+  totalBookings: number;
+  totalRevenue: number;
+  totalCircuits: number;
+  activeBookings: number;
+  pendingBookings: number;
+}
+
+const defaultStats: DashboardStats = {
+  totalUsers: 0,
+  totalBookings: 0,
+  totalRevenue: 0,
+  totalCircuits: 0,
+  activeBookings: 0,
+  pendingBookings: 0
+};
+
+const statCards: Array<{ key: keyof DashboardStats; label: string; icon: any; trend: string; suffix?: string; accent?: boolean; success?: boolean }> = [
   { key: 'totalBookings', label: 'Total Réservations', icon: Calendar, trend: '+2 par rapport au mois dernier' },
   { key: 'totalRevenue', label: 'Revenu Total', icon: DollarSign, trend: '+15% par rapport au mois dernier', suffix: '€' },
-  { key: 'pendingBookings', label: 'En Attente', icon: Users, trend: 'Réservations à confirmer', accent: true },
-  { key: 'confirmedBookings', label: 'Confirmées', icon: TrendingUp, trend: 'Réservations validées', success: true },
+  { key: 'totalUsers', label: 'Total Clients', icon: Users, trend: '+5 nouveaux ce mois' },
+  { key: 'activeBookings', label: 'Réservations Actives', icon: TrendingUp, trend: 'En cours', success: true },
 ];
 
-const defaultStats = { totalBookings: 0, totalRevenue: 0, pendingBookings: 0, confirmedBookings: 0 };
-
 export default function StatsOverview() {
-  const [stats, setStats] = useState(defaultStats);
+  const [stats, setStats] = useState<DashboardStats>(defaultStats);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setStats({ totalBookings: 12, totalRevenue: 8500, pendingBookings: 3, confirmedBookings: 8 });
-      setLoading(false);
-    }, 500);
-    return () => clearTimeout(t);
+    fetchStats();
   }, []);
+
+  const fetchStats = async () => {
+    setLoading(true);
+    try {
+      const response = await adminApi.getDashboardStats();
+      setStats(response.data.stats);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+      // Fallback vers données mockées
+      setStats({
+        totalUsers: 156,
+        totalBookings: 47,
+        totalRevenue: 12450,
+        totalCircuits: 12,
+        activeBookings: 23,
+        pendingBookings: 5
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -43,30 +78,40 @@ export default function StatsOverview() {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-      {statCards.map(({ key, label, icon: Icon, trend, suffix, accent, success }, i) => (
-        <motion.div
-          key={key}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 + i * 0.07, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <Card className="bg-white border-border hover:shadow-md transition-shadow duration-300 group">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray">{label}</CardTitle>
-              <div className="w-8 h-8 rounded-lg bg-forest/6 flex items-center justify-center group-hover:bg-forest/10 transition-colors">
-                <Icon className="h-4 w-4 text-forest/60" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className={`font-serif text-3xl font-bold ${accent ? 'text-amber' : success ? 'text-jungle' : 'text-forest'}`}>
-                {stats[key]}{suffix || ''}
-              </div>
-              <p className="text-xs text-gray/70 mt-1">{trend}</p>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ))}
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-serif font-semibold text-forest italic">Aperçu des Statistiques</h3>
+        <Button variant="outline" size="sm" onClick={fetchStats} className="flex items-center gap-2">
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          Actualiser
+        </Button>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+        {statCards.map(({ key, label, icon: Icon, trend, suffix, accent, success }, i) => (
+          <motion.div
+            key={key}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Card className={`bg-white border-border hover:shadow-md transition-shadow duration-300 ${accent ? 'ring-2 ring-forest/20' : success ? 'ring-2 ring-green-500/20' : ''}`}>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <Icon className={`w-5 h-5 ${accent ? 'text-forest' : success ? 'text-green-600' : 'text-gray-600'}`} />
+                  <span className="text-xs text-gray-500">{trend}</span>
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium text-gray-600">{label}</h4>
+                  <p className="text-2xl font-serif font-bold text-forest">
+                    {stats[key]?.toLocaleString()}{suffix}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
     </div>
   );
 }

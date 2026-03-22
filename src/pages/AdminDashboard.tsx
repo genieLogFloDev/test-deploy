@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,33 +7,59 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart3, Users, Calendar, DollarSign, Settings, Home,
   Package, TrendingUp, FileText, Bell, Search, Filter,
-  Download, RefreshCw, LogOut, MapPin
+  Download, RefreshCw, LogOut, MapPin, Shield, Database,
+  PieChart, Activity, Mail, MessageSquare, Star
 } from 'lucide-react';
+import { useSessionContext } from '@/context/SessionContext';
+import { useToast } from '@/hooks/use-toast';
+import UserProfile from '@/components/ui/UserProfile';
 import BookingManagement from '@/components/admin/BookingManagement';
 import CircuitManagement from '@/components/admin/CircuitManagement';
 import StatsOverview from '@/components/admin/StatsOverview';
 import ClientsManagement from '@/components/admin/ClientsManagement';
 import AnalyticsSection from '@/components/admin/AnalyticsSection';
 import SettingsSection from '@/components/admin/SettingsSection';
+import UserManagement from '@/components/admin/UserManagement';
+import FinancialManagement from '@/components/admin/FinancialManagement';
+import ReportManagement from '@/components/admin/ReportManagement';
+import SystemSettings from '@/components/admin/SystemSettings';
+import ContentManagement from '@/components/admin/ContentManagement';
+import EmailMarketing from '@/components/admin/EmailMarketing';
+import ReviewManagement from '@/components/admin/ReviewManagement';
+import InventoryManagement from '@/components/admin/InventoryManagement';
 
-type AdminPage = 'dashboard' | 'circuits' | 'bookings' | 'clients' | 'analytics' | 'settings';
+type AdminPage = 'dashboard' | 'circuits' | 'bookings' | 'clients' | 'analytics' | 'users' | 'financial' | 'reports' | 'settings' | 'content' | 'marketing' | 'reviews' | 'inventory';
 
 const sidebarLinks: { icon: any; label: string; page: AdminPage }[] = [
   { icon: Home, label: 'Dashboard', page: 'dashboard' },
   { icon: Package, label: 'Circuits', page: 'circuits' },
   { icon: FileText, label: 'Réservations', page: 'bookings' },
   { icon: Users, label: 'Clients', page: 'clients' },
+  { icon: Shield, label: 'Utilisateurs', page: 'users' },
+  { icon: DollarSign, label: 'Finances', page: 'financial' },
   { icon: BarChart3, label: 'Analytics', page: 'analytics' },
+  { icon: PieChart, label: 'Rapports', page: 'reports' },
   { icon: Settings, label: 'Paramètres', page: 'settings' },
+  { icon: FileText, label: 'Contenu', page: 'content' },
+  { icon: Mail, label: 'Marketing', page: 'marketing' },
+  { icon: Star, label: 'Avis', page: 'reviews' },
+  { icon: Package, label: 'Stocks', page: 'inventory' },
 ];
 
 const pageTitles: Record<AdminPage, string> = {
   dashboard: 'Tableau de bord',
-  circuits: 'Circuits',
-  bookings: 'Réservations',
-  clients: 'Clients',
+  circuits: 'Gestion des Circuits',
+  bookings: 'Gestion des Réservations',
+  clients: 'Gestion des Clients',
+  users: 'Gestion des Utilisateurs',
+  financial: 'Gestion Financière',
   analytics: 'Analytics',
-  settings: 'Paramètres',
+  reports: 'Gestion des Rapports',
+  settings: 'Paramètres Système',
+  content: 'Gestion de Contenu',
+  marketing: 'Email Marketing',
+  reviews: 'Gestion des Avis',
+  inventory: 'Gestion des Stocks',
 };
 
 const quickStats = [
@@ -43,7 +70,59 @@ const quickStats = [
 ];
 
 export default function AdminDashboard() {
-  const [activePage, setActivePage] = useState<AdminPage>('dashboard');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  
+  const [activePage, setActivePage] = useState<AdminPage>(() => {
+    // Priorité: URL params > localStorage > 'dashboard'
+    const pageFromUrl = searchParams.get('page');
+    if (pageFromUrl && ['dashboard', 'circuits', 'bookings', 'clients', 'analytics', 'users', 'financial', 'reports', 'settings', 'content', 'marketing', 'reviews', 'inventory'].includes(pageFromUrl)) {
+      return pageFromUrl as AdminPage;
+    }
+    
+    // Sinon, récupérer depuis localStorage
+    const savedPage = localStorage.getItem('adminActivePage');
+    return (savedPage as AdminPage) || 'dashboard';
+  });
+  
+  const { user, isAuthenticated, isLoading } = useSessionContext();
+  const { toast } = useToast();
+
+  // Synchroniser la page active avec localStorage et URL
+  useEffect(() => {
+    localStorage.setItem('adminActivePage', activePage);
+    
+    // Mettre à jour l'URL sans recharger la page
+    const currentParams = new URLSearchParams(searchParams);
+    if (activePage === 'dashboard') {
+      currentParams.delete('page');
+    } else {
+      currentParams.set('page', activePage);
+    }
+    
+    const newUrl = `${window.location.pathname}${currentParams.toString() ? '?' + currentParams.toString() : ''}`;
+    if (newUrl !== window.location.pathname + window.location.search) {
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, [activePage, searchParams]);
+
+  // Vérifier l'authentification
+  if (!isLoading && !isAuthenticated) {
+    navigate('/');
+    return null;
+  }
+
+  // Afficher un état de chargement pendant la vérification
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-cream flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-forest border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray">Chargement...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-cream">
@@ -81,18 +160,7 @@ export default function AdminDashboard() {
 
         {/* User profile */}
         <div className="mt-auto p-6 border-t border-forest/15">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-amber to-gold flex items-center justify-center">
-              <span className="text-white font-serif text-sm font-bold">A</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-cream text-sm font-medium truncate">Admin User</p>
-              <p className="text-cream/40 text-xs truncate font-mono">admin@madagascartravel.mg</p>
-            </div>
-            <button className="text-cream/30 hover:text-cream/60 transition-colors">
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
+          <UserProfile showSettings={false} />
         </div>
       </aside>
 
@@ -137,8 +205,15 @@ export default function AdminDashboard() {
                 {activePage === 'circuits' && <CircuitManagement />}
                 {activePage === 'bookings' && <BookingManagement />}
                 {activePage === 'clients' && <ClientsManagement />}
+                {activePage === 'users' && <UserManagement />}
+                {activePage === 'financial' && <FinancialManagement />}
                 {activePage === 'analytics' && <AnalyticsSection />}
-                {activePage === 'settings' && <SettingsSection />}
+                {activePage === 'reports' && <ReportManagement />}
+                {activePage === 'settings' && <SystemSettings />}
+                {activePage === 'content' && <ContentManagement />}
+                {activePage === 'marketing' && <EmailMarketing />}
+                {activePage === 'reviews' && <ReviewManagement />}
+                {activePage === 'inventory' && <InventoryManagement />}
               </motion.div>
             </AnimatePresence>
           </div>

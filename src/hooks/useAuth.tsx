@@ -1,9 +1,30 @@
 import { useState, useEffect, useContext, createContext } from 'react';
 import api from '../services/api';
 
-const AuthContext = createContext();
+interface User {
+  id: number;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  full_name?: string;
+  role?: string;
+  [key: string]: any;
+}
 
-export function useAuth() {
+interface AuthContextType {
+  user: User | null;
+  loading: boolean;
+  error: string | null;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: string }>;
+  register: (userData: any) => Promise<{ success: boolean; user?: User; error?: string }>;
+  logout: () => Promise<void>;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
@@ -11,10 +32,14 @@ export function useAuth() {
   return context;
 }
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+interface AuthProviderProps {
+  children: React.ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Check if user is logged in on app start
@@ -27,7 +52,7 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
-  const login = async (email, password) => {
+  const login = async (email: string, password: string) => {
     try {
       setError(null);
       setLoading(true);
@@ -40,7 +65,7 @@ export function AuthProvider({ children }) {
       }
       
       return { success: false, error: 'Login failed' };
-    } catch (err) {
+    } catch (err: any) {
       const errorMessage = err.message || 'Login failed';
       setError(errorMessage);
       return { success: false, error: errorMessage };
@@ -49,7 +74,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const register = async (userData) => {
+  const register = async (userData: any) => {
     try {
       setError(null);
       setLoading(true);
@@ -62,7 +87,7 @@ export function AuthProvider({ children }) {
       }
       
       return { success: false, error: 'Registration failed' };
-    } catch (err) {
+    } catch (err: any) {
       const errorMessage = err.message || 'Registration failed';
       setError(errorMessage);
       return { success: false, error: errorMessage };
@@ -71,13 +96,32 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => {
-    api.logout();
-    setUser(null);
-    setError(null);
+  const logout = async () => {
+    try {
+      // Appeler l'API de déconnexion si disponible
+      await api.logout();
+    } catch (error) {
+      console.warn('Logout API call failed:', error);
+    } finally {
+      // Nettoyer l'état local
+      api.removeToken();
+      setUser(null);
+      setError(null);
+      
+      // Nettoyer le localStorage complètement
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      
+      // Nettoyer les autres données sensibles
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('rememberMe');
+      
+      // Rediriger vers la page d'accueil
+      window.location.href = '/';
+    }
   };
 
-  const value = {
+  const value: AuthContextType = {
     user,
     loading,
     error,
