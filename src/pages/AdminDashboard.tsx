@@ -6,9 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart3, Users, Calendar, DollarSign, Settings, Home,
-  Package, TrendingUp, FileText, Bell, Search, Filter,
-  Download, RefreshCw, LogOut, MapPin, Shield, Database,
-  PieChart, Activity, Mail, MessageSquare, Star
+  Package, TrendingUp, FileText, Bell, Search,
+  RefreshCw, LogOut, Shield,
+  PieChart, Mail, Star, Menu, X
 } from 'lucide-react';
 import { useSessionContext } from '@/context/SessionContext';
 import { useToast } from '@/hooks/use-toast';
@@ -70,120 +70,144 @@ const quickStats = [
 ];
 
 export default function AdminDashboard() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [activePage, setActivePage] = useState<AdminPage>(() => {
-    // Priorité: URL params > localStorage > 'dashboard'
     const pageFromUrl = searchParams.get('page');
-    if (pageFromUrl && ['dashboard', 'circuits', 'bookings', 'clients', 'analytics', 'users', 'financial', 'reports', 'settings', 'content', 'marketing', 'reviews', 'inventory'].includes(pageFromUrl)) {
+    if (pageFromUrl && Object.keys(pageTitles).includes(pageFromUrl)) {
       return pageFromUrl as AdminPage;
     }
-    
-    // Sinon, récupérer depuis localStorage
     const savedPage = localStorage.getItem('adminActivePage');
     return (savedPage as AdminPage) || 'dashboard';
   });
-  
-  const { user, isAuthenticated, isLoading } = useSessionContext();
+
+  const { isAuthenticated, isLoading } = useSessionContext();
   const { toast } = useToast();
 
-  // Synchroniser la page active avec localStorage et URL
   useEffect(() => {
     localStorage.setItem('adminActivePage', activePage);
-    
-    // Mettre à jour l'URL sans recharger la page
     const currentParams = new URLSearchParams(searchParams);
     if (activePage === 'dashboard') {
       currentParams.delete('page');
     } else {
       currentParams.set('page', activePage);
     }
-    
     const newUrl = `${window.location.pathname}${currentParams.toString() ? '?' + currentParams.toString() : ''}`;
     if (newUrl !== window.location.pathname + window.location.search) {
       window.history.replaceState({}, '', newUrl);
     }
   }, [activePage, searchParams]);
 
-  // Vérifier l'authentification
+  const handlePageChange = (page: AdminPage) => {
+    setActivePage(page);
+    setSidebarOpen(false);
+  };
+
   if (!isLoading && !isAuthenticated) {
     navigate('/');
     return null;
   }
 
-  // Afficher un état de chargement pendant la vérification
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-cream flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-forest border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray">Chargement...</p>
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Chargement...</p>
         </div>
       </div>
     );
   }
 
+  const SidebarNav = ({ className = '' }: { className?: string }) => (
+    <nav className={`space-y-1 ${className}`}>
+      {sidebarLinks.map(({ icon: Icon, label, page }) => (
+        <button
+          key={page}
+          onClick={() => handlePageChange(page)}
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+            activePage === page
+              ? 'bg-primary/30 text-primary-foreground'
+              : 'text-primary-foreground/50 hover:bg-primary/15 hover:text-primary-foreground/80'
+          }`}
+        >
+          <Icon className="w-[18px] h-[18px] shrink-0" />
+          <span className="truncate">{label}</span>
+          {activePage === page && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-accent shrink-0" />}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-dark border-r border-forest/20 z-10 flex flex-col">
-        <div className="p-6">
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-10">
-            <img 
-              src="/src/assets/Madagasacar_Travel_Agency.png" 
-              alt="Madagascar Travel Agency" 
-              className="h-10 w-auto object-contain"
-            />
+    <div className="min-h-screen bg-background">
+      {/* Mobile overlay */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-foreground/60 backdrop-blur-sm z-40 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Sidebar — desktop fixed, mobile slide-over */}
+      <aside className={`
+        fixed top-0 h-full w-64 bg-dark border-r border-primary/20 z-50 flex flex-col transition-transform duration-300
+        lg:left-0 lg:translate-x-0
+        ${sidebarOpen ? 'left-0 translate-x-0' : '-translate-x-full lg:translate-x-0'}
+      `}>
+        <div className="p-6 flex-1 overflow-y-auto">
+          <div className="flex items-center justify-between mb-10">
+            <div className="flex items-center gap-3">
+              <img
+                src="/src/assets/Madagasacar_Travel_Agency.png"
+                alt="Madagascar Travel Agency"
+                className="h-10 w-auto object-contain"
+              />
+            </div>
+            <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1 rounded-lg hover:bg-primary/20 text-primary-foreground/60">
+              <X className="w-5 h-5" />
+            </button>
           </div>
-
-          {/* Nav */}
-          <nav className="space-y-1">
-            {sidebarLinks.map(({ icon: Icon, label, page }) => (
-              <button
-                key={page}
-                onClick={() => setActivePage(page)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
-                  activePage === page
-                    ? 'bg-forest/30 text-cream'
-                    : 'text-cream/50 hover:bg-forest/15 hover:text-cream/80'
-                }`}
-              >
-                <Icon className="w-[18px] h-[18px]" />
-                <span>{label}</span>
-                {activePage === page && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-amber" />}
-              </button>
-            ))}
-          </nav>
+          <SidebarNav />
         </div>
-
-        {/* User profile */}
-        <div className="mt-auto p-6 border-t border-forest/15">
+        <div className="p-6 border-t border-primary/15">
           <UserProfile showSettings={false} />
         </div>
       </aside>
 
       {/* Main Content */}
-      <div className="ml-64">
+      <div className="lg:ml-64">
         {/* Top Bar */}
-        <header className="bg-ivory/80 backdrop-blur-md border-b border-border sticky top-0 z-20 px-8 py-4">
+        <header className="bg-card/80 backdrop-blur-md border-b border-border sticky top-0 z-20 px-4 sm:px-8 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <h1 className="text-forest font-serif text-xl font-semibold italic">{pageTitles[activePage]}</h1>
-              <Badge className="bg-amber/10 text-amber border border-amber/20 font-mono text-[0.65rem] tracking-wider uppercase">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden p-2 -ml-2 rounded-lg hover:bg-secondary text-muted-foreground"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <h1 className="text-primary font-serif text-lg sm:text-xl font-semibold italic truncate">{pageTitles[activePage]}</h1>
+              <Badge className="bg-accent/10 text-accent border border-accent/20 font-mono text-[0.65rem] tracking-wider uppercase hidden sm:inline-flex">
                 Démo
               </Badge>
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" className="text-gray hover:text-forest hover:bg-forest/5">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/5">
                 <Search className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="text-gray hover:text-forest hover:bg-forest/5 relative">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/5 relative">
                 <Bell className="w-4 h-4" />
-                <span className="absolute top-1 right-1 w-2 h-2 bg-amber rounded-full" />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-accent rounded-full" />
               </Button>
-              <Button variant="ghost" size="sm" className="text-gray hover:text-forest hover:bg-forest/5">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/5 hidden sm:inline-flex">
                 <RefreshCw className="w-4 h-4" />
               </Button>
             </div>
@@ -191,7 +215,7 @@ export default function AdminDashboard() {
         </header>
 
         {/* Page Content */}
-        <div className="p-8">
+        <div className="p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             <AnimatePresence mode="wait">
               <motion.div
@@ -227,7 +251,7 @@ function DashboardContent() {
   return (
     <div className="space-y-8">
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {quickStats.map(({ label, value, icon: Icon, color }, i) => (
           <motion.div
             key={label}
@@ -237,13 +261,13 @@ function DashboardContent() {
           >
             <Card className={`bg-gradient-to-br ${color} border-0 shadow-md overflow-hidden relative group`}>
               <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              <CardContent className="p-6 flex items-center justify-between relative">
-                <div>
-                  <p className="text-cream/70 text-sm font-medium">{label}</p>
-                  <p className="text-cream font-serif text-3xl font-bold mt-1">{value}</p>
+              <CardContent className="p-4 sm:p-6 flex items-center justify-between relative">
+                <div className="min-w-0">
+                  <p className="text-primary-foreground/70 text-xs sm:text-sm font-medium truncate">{label}</p>
+                  <p className="text-primary-foreground font-serif text-2xl sm:text-3xl font-bold mt-1">{value}</p>
                 </div>
-                <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center">
-                  <Icon className="w-6 h-6 text-cream/80" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0 ml-2">
+                  <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary-foreground/80" />
                 </div>
               </CardContent>
             </Card>
@@ -251,33 +275,32 @@ function DashboardContent() {
         ))}
       </div>
 
-      {/* Stats Overview */}
       <StatsOverview />
 
       {/* Recent activity sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="bg-white border-border">
-          <CardContent className="p-6">
-            <h3 className="font-serif font-semibold text-forest italic text-lg mb-4">Réservations récentes</h3>
+        <Card className="bg-card border-border">
+          <CardContent className="p-4 sm:p-6">
+            <h3 className="font-serif font-semibold text-primary italic text-lg mb-4">Réservations récentes</h3>
             {[
               { name: 'Jean Dupont', circuit: 'Andasibe Discovery', date: '15/04/2024', status: 'Confirmé', statusClass: 'bg-jungle/10 text-jungle' },
               { name: 'Marie Martin', circuit: 'Allée des Baobabs', date: '20/05/2024', status: 'En attente', statusClass: 'bg-amber/10 text-amber' },
               { name: 'Pierre Bernard', circuit: 'Paradis Nosy Be', date: '10/06/2024', status: 'Annulé', statusClass: 'bg-destructive/10 text-destructive' },
             ].map((item, i) => (
-              <div key={i} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{item.name}</p>
-                  <p className="text-xs text-gray">{item.circuit} · {item.date}</p>
+              <div key={i} className="flex items-center justify-between py-3 border-b border-border last:border-0 gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{item.circuit} · {item.date}</p>
                 </div>
-                <Badge variant="outline" className={item.statusClass}>{item.status}</Badge>
+                <Badge variant="outline" className={`${item.statusClass} shrink-0 text-[10px] sm:text-xs`}>{item.status}</Badge>
               </div>
             ))}
           </CardContent>
         </Card>
 
-        <Card className="bg-white border-border">
-          <CardContent className="p-6">
-            <h3 className="font-serif font-semibold text-forest italic text-lg mb-4">Circuits populaires</h3>
+        <Card className="bg-card border-border">
+          <CardContent className="p-4 sm:p-6">
+            <h3 className="font-serif font-semibold text-primary italic text-lg mb-4">Circuits populaires</h3>
             {[
               { name: 'Andasibe Discovery', bookings: 34, fill: 85 },
               { name: 'Allée des Baobabs', bookings: 28, fill: 70 },
@@ -286,12 +309,12 @@ function DashboardContent() {
             ].map((item, i) => (
               <div key={i} className="py-3 border-b border-border last:border-0">
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-sm font-medium text-foreground">{item.name}</p>
-                  <p className="text-xs text-gray font-mono">{item.bookings} rés.</p>
+                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                  <p className="text-xs text-muted-foreground font-mono shrink-0 ml-2">{item.bookings} rés.</p>
                 </div>
-                <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+                <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
                   <motion.div
-                    className="h-full bg-gradient-to-r from-forest to-moss rounded-full"
+                    className="h-full bg-gradient-to-r from-primary to-moss rounded-full"
                     initial={{ width: 0 }}
                     animate={{ width: `${item.fill}%` }}
                     transition={{ delay: 0.5 + i * 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
